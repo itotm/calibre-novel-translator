@@ -31,7 +31,7 @@ and remove the previous zip from the parent directory.
   tooltip saying why the default is what it is: in a preset section when
   its right value depends on the model or its server, in a general one
   when it depends on the book or on taste. The widget, the storage and the
-  default all come from there; `lib/novel.py` reads it through
+  default all come from there; `lib/novel/options.py` reads it through
   `NovelTranslator._cfg`. An engine's knob is a class attribute (its
   default) plus a `Setting` in the engine's `settings`.
 - A preset (`lib/presets.py`) is complete and independent: no inheritance
@@ -62,6 +62,11 @@ and remove the previous zip from the parent directory.
 - OpenRouter is the primary engine: the default, listed first, the one new
   features are designed against. Other OpenAI-compatible providers are
   entries of `OPENAI_PROVIDERS`, not engine classes.
+- The pipeline is the package `lib/novel/`. `NovelTranslator` is one object
+  made of several classes, a module each (its `__init__.py` says which does
+  what); a new step goes in the module of its kind, not in `translator.py`.
+  The rest of the plugin imports from `lib.novel`, the tests from the
+  module that holds the function.
 - Text sent to the model is wrapped in `model_text()`, user-facing text in
   `_()`.
 

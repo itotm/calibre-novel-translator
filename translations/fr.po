@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Novel Translator\n"
 "Report-Msgid-Bugs-To: https://github.com/itotm/calibre-plugin-ebook-translator/issues\n"
-"POT-Creation-Date: 2026-12-10 18:03+0000\n"
+"POT-Creation-Date: 2026-12-10 18:39+0000\n"
 "PO-Revision-Date: 2023-10-01 15:35-0400\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -29,7 +29,7 @@ msgstr "Titre"
 msgid "Engine"
 msgstr "Moteur"
 
-#: cache.py:302 novel.py:657 novel.py:468 novel.py:975 preset_page.py:248 preset_page.py:257
+#: cache.py:302 novel.py:657 novel.py:468 novel.py:977 preset_page.py:248 preset_page.py:257
 msgid "Model"
 msgstr "Modèle"
 
@@ -185,7 +185,7 @@ msgstr ""
 msgid "The provider says nothing about this model."
 msgstr ""
 
-#: components/engine.py:202 lib/novel.py:6207
+#: components/engine.py:202 lib/novel/probe.py:98
 msgid "not stated"
 msgstr ""
 
@@ -424,7 +424,7 @@ msgid ""
 "Reason internally but leave the chain of thought out of the response. Recommended: the plugin only reads the translated text, so returning it just costs bandwidth."
 msgstr ""
 
-#: engines/openrouter.py:237 engines/openrouter.py:260 novel.py:675 novel.py:468 novel.py:978
+#: engines/openrouter.py:237 engines/openrouter.py:260 novel.py:675 novel.py:468 novel.py:980
 msgid "Service tier"
 msgstr ""
 
@@ -629,7 +629,7 @@ msgid ""
 "A translation selected was made before version 1.3: open it once from its book, or compare it from the list of the book, where its file is known."
 msgstr ""
 
-#: lib/book_translations.py:290 novel.py:962
+#: lib/book_translations.py:290 novel.py:964
 msgid "(not recorded)"
 msgstr ""
 
@@ -707,797 +707,797 @@ msgstr "La traduction de \"{}\" est complétée. Voulez-vous ouvrir ce livre?"
 msgid "[{} > {}] Building \"{}\""
 msgstr ""
 
-#: lib/novel.py:2008
-msgid "shortened with an ellipsis"
-msgstr ""
-
-#: lib/novel.py:2009
-msgid "placeholders unlike the source"
-msgstr ""
-
-#: lib/novel.py:2010
-msgid "same text as another paragraph"
-msgstr ""
-
-#: lib/novel.py:2011
-msgid "opens as dialogue where the source does not, or the reverse"
-msgstr ""
-
-#: lib/novel.py:2013
-msgid "length out of proportion with the source"
-msgstr ""
-
-#: lib/novel.py:3075
-msgid "the cap in the settings"
-msgstr ""
-
-#: lib/novel.py:6238
-msgid "Translations:"
-msgstr ""
-
-#: lib/novel.py:6243
-msgid "Log:"
-msgstr ""
-
-#: lib/novel.py:3074
-msgid "the model's limit"
-msgstr ""
-
-#: lib/novel.py:3612
+#: lib/novel/author.py:269
 msgid "the author brief"
 msgstr ""
 
-#: lib/novel.py:3696
-msgid "request"
-msgstr ""
-
-#: lib/novel.py:4054
-msgid "translation"
-msgstr ""
-
-#: lib/novel.py:4055
-msgid "retries"
-msgstr ""
-
-#: lib/novel.py:4056
-msgid "summaries and glossary"
-msgstr ""
-
-#: lib/novel.py:4057
-msgid "author brief"
-msgstr ""
-
-#: lib/novel.py:4058
-msgid "other"
-msgstr ""
-
-#: lib/novel.py:4136 lib/novel.py:4194
-msgid "Requests and tokens, this book, every run so far"
-msgstr ""
-
-#: lib/novel.py:4168 lib/novel.py:4244
-msgid "Providers"
-msgstr ""
-
-#: lib/novel.py:4179 lib/novel.py:4266
-msgid "Advice"
-msgstr ""
-
-#: lib/novel.py:5584
-msgid "Starting."
-msgstr ""
-
-#: lib/novel.py:5619 novel.py:220
-msgid "Translation completed."
-msgstr ""
-
-#: lib/novel.py:5802
-msgid "unlimited"
-msgstr ""
-
-#: lib/novel.py:5805
-msgid "disabled"
-msgstr ""
-
-#: lib/novel.py:6226
-msgid "Numbers and content: aligned, every check passed."
-msgstr ""
-
-#: lib/novel.py:3377
-msgid "Dialogue punctuation: using the rule from the settings."
-msgstr ""
-
-#: lib/novel.py:3395
-msgid "Dialogue punctuation: the source shows no convention to follow."
-msgstr ""
-
-#: lib/novel.py:3456
+#: lib/novel/author.py:113
 msgid ""
 "The author brief is turned off in the settings (\"How the author writes\"). A brief written here is used all the same."
 msgstr ""
 
-#: lib/novel.py:3462
+#: lib/novel/author.py:119
 msgid "Author brief: skipped, the book carries no author in its metadata."
 msgstr ""
 
-#: lib/novel.py:3464
+#: lib/novel/author.py:121
 msgid ""
 "No brief: the book carries no author in its calibre metadata, so there was nobody to ask about. Set the author in calibre and use \"Reset context\" to ask again."
 msgstr ""
 
-#: lib/novel.py:3532
+#: lib/novel/author.py:189
 msgid ""
 "Author brief: the model has no reliable information about this author and said so; the translation continues without a brief."
 msgstr ""
 
-#: lib/novel.py:3545
+#: lib/novel/author.py:202
 msgid ""
 "Author brief: nothing usable came back, the translation continues without one."
 msgstr ""
 
-#: lib/novel.py:3586
+#: lib/novel/author.py:243
 msgid "the author check"
 msgstr ""
 
-#: lib/novel.py:3596
+#: lib/novel/author.py:253
 msgid ""
 "Author check: the reply was not readable; asking for the brief anyway."
 msgstr ""
 
-#: lib/novel.py:3774
-msgid "Giving up after {} attempts. Last error: {}"
-msgstr ""
-
-#: lib/novel.py:3779
-msgid ""
-"The requests ask for the flex service tier, which fails instead of falling back when there is no flex capacity: try again later, or translate the book with the default tier."
-msgstr ""
-
-#: lib/novel.py:3885
-msgid "(provider not named)"
-msgstr ""
-
-#: lib/novel.py:4126
-msgid "Service tier that served the replies: {}."
-msgstr ""
-
-#: lib/novel.py:4287
-msgid ""
-"{label}: the reply covered {found} of {asked} paragraphs (numbers kept: {numbers})."
-msgstr ""
-
-#: lib/novel.py:4584 lib/novel.py:5014
-msgid "chapter {} chunk {}/{}"
-msgstr ""
-
-#: lib/novel.py:4657
-msgid ", asked for in {} requests"
-msgstr ""
-
-#: lib/novel.py:5343
-msgid "summary + glossary of chapter {}, from the source"
-msgstr ""
-
-#: lib/novel.py:5377
-msgid ""
-"The reply carried the glossary but no summary; asking for the summary on its own."
-msgstr ""
-
-#: lib/novel.py:5564
-msgid "No chapters to translate."
-msgstr ""
-
-#: lib/novel.py:5832
-msgid ""
-"Chunks in flight at once: the context around each chunk is the source text, the translated overlap needs the previous chunk to be done (novel_chunk_context)."
-msgstr ""
-
-#: lib/novel.py:6034
-msgid ""
-"Chapter {}: {} paragraph(s) could not be translated after every retry (positions {})."
-msgstr ""
-
-#: lib/novel.py:6043
-msgid ""
-"Going on with the next chapter, as configured: these paragraphs keep their source text."
-msgstr ""
-
-#: lib/novel.py:6189
-msgid "Engine: {}"
-msgstr ""
-
-#: lib/novel.py:6193
-msgid "Languages: {} to {}"
-msgstr ""
-
-#: lib/novel.py:6196
-msgid "Output format: {}"
-msgstr ""
-
-#: lib/novel.py:6197
-msgid "structured JSON"
-msgstr ""
-
-#: lib/novel.py:6198
-msgid "text markers"
-msgstr ""
-
-#: lib/novel.py:6220
-msgid "Time: {}s"
-msgstr ""
-
-#: lib/novel.py:6224
-msgid "Paragraphs back: {} of {}"
-msgstr ""
-
-#: lib/novel.py:2712
-msgid "disabled by user setting"
-msgstr ""
-
-#: lib/novel.py:3092
-msgid "Sizing: {} tokens of budget less {} reserved for the running context"
-msgstr ""
-
-#: lib/novel.py:3099
-msgid "so a chunk carries up to {} source tokens"
-msgstr ""
-
-#: lib/novel.py:3402
-msgid ""
-"Dialogue punctuation read off the source: {primary}, the choice of {votes} of the {voters} chapter(s) that show one (counts: {counts}; paragraphs opening with a dash: {dash}). Every chapter will be asked to use it."
-msgstr ""
-
-#: lib/novel.py:3552
+#: lib/novel/author.py:209
 msgid "Author brief ({} characters):"
 msgstr ""
 
-#: lib/novel.py:3706 lib/novel.py:4401 lib/novel.py:5864 lib/novel.py:3719 lib/novel.py:5603 lib/novel.py:3731 novel.py:213
-msgid "Translation canceled."
-msgstr "Traduction annulée."
-
-#: lib/novel.py:3804
-msgid " via {}"
-msgstr ""
-
-#: lib/novel.py:3807
-msgid ", {} tier"
-msgstr ""
-
-#: lib/novel.py:3810
-msgid ", {} in + {} out tokens"
-msgstr ""
-
-#: lib/novel.py:3816
-msgid " -- stopped early: {}"
-msgstr ""
-
-#: lib/novel.py:4139 lib/novel.py:4197
-msgid "(no request yet)"
-msgstr ""
-
-#: lib/novel.py:4170 lib/novel.py:4246
-msgid "(none named by the engine)"
-msgstr ""
-
-#: lib/novel.py:4172
-msgid ""
-"{name}: {requests} replies, {failures} unreliable, {share} of its text set aside or moved"
-msgstr ""
-
-#: lib/novel.py:4176
-msgid "(excluded from the current run)"
-msgstr ""
-
-#: lib/novel.py:4183 lib/novel.py:4271
-msgid "Nothing to report: every provider answered reliably so far."
-msgstr ""
-
-#: lib/novel.py:4291 lib/novel.py:3409
-msgid "none"
-msgstr ""
-
-#: lib/novel.py:4353
-msgid "slipped numbers"
-msgstr ""
-
-#: lib/novel.py:4381
-msgid ""
-"{label}: {count} translation(s) set aside, they cannot be of their paragraph: {details}. They are asked for again."
-msgstr ""
-
-#: lib/novel.py:4824
-msgid ""
-"The reply numbered its paragraphs from 1 instead of keeping the numbers it was given; matched them by order."
-msgstr ""
-
-#: lib/novel.py:5178
-msgid ""
-"Summary of chapter {} came back {} chars long, well past the {} it was asked for; stored the first {} chars so it does not crowd out the context of the chapters that follow."
-msgstr ""
-
-#: lib/novel.py:5244
-msgid "Glossary extraction: could not parse JSON, skipping."
-msgstr ""
-
-#: lib/novel.py:5493
-msgid ""
-"Chapter {} is not part of the story{}: its summary and glossary are discarded."
-msgstr ""
-
-#: lib/novel.py:5585
-msgid "Total chapters: {}"
-msgstr ""
-
-#: lib/novel.py:5590
-msgid "Resuming from chapter: {}"
-msgstr ""
-
-#: lib/novel.py:5615
-msgid "Completed {} chapter(s) in {} minutes."
-msgstr ""
-
-#: lib/novel.py:5625
-msgid "Chapter {}/{}: {}"
-msgstr ""
-
-#: lib/novel.py:5681
-msgid "  Nothing left to translate in this chapter."
-msgstr ""
-
-#: lib/novel.py:5761
-msgid ""
-"Chapter {} (\"{}\") stays in the original language (novel_untranslated_titles)."
-msgstr ""
-
-#: lib/novel.py:5806
-msgid ""
-"Split into {} chunk(s). Caps: {} tokens / {} paragraphs. Overlap: {} paragraphs."
-msgstr ""
-
-#: lib/novel.py:6025
-msgid ""
-"Chapter {}: {} paragraph(s) still missing; sending them again in smaller chunks."
-msgstr ""
-
-#: lib/novel.py:6040
-msgid ""
-"The chapter is left unfinished so that a resume asks for them again; what was translated is in the cache."
-msgstr ""
-
-#: lib/novel.py:6069
-msgid ""
-"Metadata, contents and front matter: {} of {} paragraphs to translate."
-msgstr ""
-
-#: lib/novel.py:6112
-msgid "Chapter {}/{} done, {}% of the text."
-msgstr ""
-
-#: lib/novel.py:6192
-msgid "Model: {}"
-msgstr ""
-
-#: lib/novel.py:6201
-msgid "Provider: {}"
-msgstr ""
-
-#: lib/novel.py:6206
-msgid "Service tier: {} (asked for: {})"
-msgstr ""
-
-#: lib/novel.py:6210
-msgid "Finish reason: {}"
-msgstr ""
-
-#: lib/novel.py:6213
-msgid "Generation id: {}"
-msgstr ""
-
-#: lib/novel.py:6217
-msgid "Last reply: {} in + {} out tokens{}"
-msgstr ""
-
-#: lib/novel.py:6222
-msgid "Failed: {}"
-msgstr ""
-
-#: lib/novel.py:6228
-msgid ""
-"Numbers and content: NOT reliable -- {} paragraph(s) never came back right, even after the retries. Do not send a book to this model on this provider."
-msgstr ""
-
-#: lib/novel.py:6235
-msgid "Requests needed: {} (retries were necessary)."
-msgstr ""
-
-#: lib/novel.py:6241
-msgid "(missing)"
-msgstr ""
-
-#: lib/novel.py:2714
-msgid "engine does not advertise support"
-msgstr ""
-
-#: lib/novel.py:2716
-msgid "unknown"
-msgstr ""
-
-#: lib/novel.py:3054
-msgid ""
-"Chunk budget lowered from {} to {} source tokens: a reply may run to {} tokens ({}), and a translation is about {} times its source with the JSON around it."
-msgstr ""
-
-#: lib/novel.py:3095
-msgid "a reply of at most {} tokens ({}) holds about {} of source"
-msgstr ""
-
-#: lib/novel.py:3102
-msgid "and {} paragraphs"
-msgstr ""
-
-#: lib/novel.py:3245
-msgid ""
-"Reply room: each chunk asks the model for {} times its source plus {} tokens, capped at {} tokens (novel_reply_max_tokens)."
-msgstr ""
-
-#: lib/novel.py:3383
-msgid ""
-"Dialogue punctuation as set in the settings: {}. Every chapter will be asked to use it."
-msgstr ""
-
-#: lib/novel.py:3452
+#: lib/novel/author.py:109
 msgid "Author brief: using the one on file ({} characters)."
 msgstr ""
 
-#: lib/novel.py:3500
+#: lib/novel/author.py:157
 msgid ""
 "Author brief: asking the model how \"{author}\" writes, with {words} words of the book."
 msgstr ""
 
-#: lib/novel.py:3506
+#: lib/novel/author.py:163
 msgid "Author brief: asking the model how \"{author}\" writes."
 msgstr ""
 
-#: lib/novel.py:3535
+#: lib/novel/author.py:192
 msgid ""
 "No brief: the model was asked how {author} writes and answered that it has no reliable information about this author and this book, which is the honest answer and better than an invented one. The translation goes on without a brief.\n"
 "\n"
 "To get one, pick a model that knows the author, then use \"Reset context\" so the question is asked again."
 msgstr ""
 
-#: lib/novel.py:3547
+#: lib/novel/author.py:204
 msgid ""
 "No brief: the model answered with too little to be one ({} characters). The translation goes on without a brief; \"Reset context\" asks again."
 msgstr ""
 
-#: lib/novel.py:3708
-msgid "  -> {}: sent {} chars (~{} tokens), waiting for the model..."
-msgstr ""
-
-#: lib/novel.py:3955
-msgid ""
-"{provider} gave {count} unreliable replies (the last: {what}): excluded for the rest of this run (novel_provider_failures_before_exclusion)."
-msgstr ""
-
-#: lib/novel.py:4100
-msgid ""
-"{count} translation(s) came back under the wrong number and were moved back under their paragraph. The model loses count at this chunk size: a lower \"paragraphs per chunk\" would help, and the log says which provider served those replies."
-msgstr ""
-
-#: lib/novel.py:4141 lib/novel.py:4208
-msgid "total"
-msgstr ""
-
-#: lib/novel.py:4144 lib/novel.py:4205
-msgid "requests"
-msgstr ""
-
-#: lib/novel.py:4144 lib/novel.py:4205
-msgid "tokens in"
-msgstr ""
-
-#: lib/novel.py:4144 lib/novel.py:4205
-msgid "tokens out"
-msgstr ""
-
-#: lib/novel.py:4145 lib/novel.py:4206
-msgid "cost"
-msgstr ""
-
-#: lib/novel.py:4145 lib/novel.py:4206
-msgid "time"
-msgstr ""
-
-#: lib/novel.py:4157 lib/novel.py:4234
-msgid "Total time of the runs: {}"
-msgstr ""
-
-#: lib/novel.py:4159 lib/novel.py:4236
-msgid ""
-"Text sent for translation: {chars} characters, of which {share} had to be set aside, moved or asked for again."
-msgstr ""
-
-#: lib/novel.py:4284
-msgid "a reply covering {} of {} paragraphs"
-msgstr ""
-
-#: lib/novel.py:4295
-msgid "Generation id: {}."
-msgstr ""
-
-#: lib/novel.py:4301
-msgid "It begins: {}"
-msgstr ""
-
-#: lib/novel.py:4361
-msgid "a reply wrong in {} of {} paragraphs"
-msgstr ""
-
-#: lib/novel.py:4606
-msgid "Alignment retry {}: {} missing markers{}."
-msgstr ""
-
-#: lib/novel.py:4624
-msgid "{}, alignment retry {}"
-msgstr ""
-
-#: lib/novel.py:4639
-msgid "Warning: {} paragraph(s) missing after retries: {}"
-msgstr ""
-
-#: lib/novel.py:4832
-msgid ""
-"Incomplete JSON reply ({} chars): recovered {}/{} paragraph(s), missing {}. They are requested again right away, which costs one small extra call. Only if whole chapters keep coming back short is the model hitting its output limit -- lower the paragraphs-per-chunk cap then."
-msgstr ""
-
-#: lib/novel.py:5036
-msgid "Structured retry {}: {} missing entries{}."
-msgstr ""
-
-#: lib/novel.py:5055
-msgid "{}, JSON retry {}"
-msgstr ""
-
-#: lib/novel.py:5076
-msgid ""
-"Structured path could not resolve {} paragraph(s); falling back to text markers for those."
-msgstr ""
-
-#: lib/novel.py:5094
-msgid "Warning: {} paragraph(s) missing after all retries: {}"
-msgstr ""
-
-#: lib/novel.py:5136
-msgid "Summary input truncated: {} -> {} chars."
-msgstr ""
-
-#: lib/novel.py:5153
-msgid "summary of chapter {}"
-msgstr ""
-
-#: lib/novel.py:5255
-msgid ""
-"Glossary: {} of the {} entries returned for chapter {} were already known and were dropped."
-msgstr ""
-
-#: lib/novel.py:5261
-msgid ""
-"Glossary: the model listed {} new entries for chapter {} against a limit of {}; the first {} are kept (novel_glossary_chapter_max_entries)."
-msgstr ""
-
-#: lib/novel.py:5268
-msgid "Glossary: +{} new entries (chapter {})."
-msgstr ""
-
-#: lib/novel.py:5279
-msgid ""
-"Glossary prompt: listing {} of {} known entries (the ones chapter {} mentions)."
-msgstr ""
-
-#: lib/novel.py:5470
-msgid "Forms of address: {} to {} changes from \"{}\" to \"{}\" in chapter {}{}."
-msgstr ""
-
-#: lib/novel.py:5481
-msgid "Forms of address: +{} settled (chapter {})."
-msgstr ""
-
-#: lib/novel.py:5579
-msgid "Nothing to do (progress={}, chapters={})."
-msgstr ""
-
-#: lib/novel.py:5587
-msgid "Model reply limit: {} tokens."
-msgstr ""
-
-#: lib/novel.py:5631
-msgid "  Structure: {} page(s), {} paragraphs, {} chars. page_ids: {}"
-msgstr ""
-
-#: lib/novel.py:5642
-msgid "Chapter {} has no translatable content, skipping."
-msgstr ""
-
-#: lib/novel.py:5653
-msgid ""
-"Chapter {} is front matter by its title: translated, but no summary or glossary is asked for it (novel_front_matter_titles)."
-msgstr ""
-
-#: lib/novel.py:5745
-msgid ""
-"Chapter {}: {} chars, below threshold {}. Skipping summary + glossary extraction."
-msgstr ""
-
-#: lib/novel.py:5751
-msgid ""
-"Chapter {} is the last one: skipping summary + glossary, nothing comes after them."
-msgstr ""
-
-#: lib/novel.py:5819
-msgid "  Chunk {}/{}: {} paragraphs, ~{} tokens (closed by: {})."
-msgstr ""
-
-#: lib/novel.py:5837
-msgid "Chunks in flight at once: {}."
-msgstr ""
-
-#: lib/novel.py:6091
-msgid "Summary (chapter {}): {}"
-msgstr ""
-
-#: lib/novel.py:6094
-msgid "Summary (chapter {}): empty response."
-msgstr ""
-
-#: lib/novel.py:2704
-msgid ""
-"Output format: structured JSON (engine={eng}, capability={cap}, setting={s}). Chunks can safely hold more paragraphs than with text markers."
-msgstr ""
-
-#: lib/novel.py:2717
-msgid ""
-"Output format: text markers [N] (engine={eng}, capability={cap}, setting={s}, reason={reason})."
-msgstr ""
-
-#: lib/novel.py:3472
+#: lib/novel/author.py:129
 msgid ""
 "Author brief: the model does not know \"{author}\" (it says: {note}); the translation continues without a brief rather than with one made up."
 msgstr ""
 
-#: lib/novel.py:3477
+#: lib/novel/author.py:134
 msgid ""
 "No brief: asked whether it knows {author}, the model answered that it cannot name any book by this author ({note}). A brief from it would be invented, so the translation goes on without one. Pick a model that knows the author, then use \"Reset context\" so the question is asked again."
 msgstr ""
 
-#: lib/novel.py:3489
+#: lib/novel/author.py:146
 msgid "Author brief: the model knows \"{author}\" ({note}){works}{shared}."
 msgstr ""
 
-#: lib/novel.py:3524
+#: lib/novel/author.py:181
 msgid ""
 "Author brief: the request failed ({}). The translation continues without it."
 msgstr ""
 
-#: lib/novel.py:3527
+#: lib/novel/author.py:184
 msgid ""
 "No brief: the request for it failed ({}). The translation went on without one; \"Reset context\" asks again."
 msgstr ""
 
-#: lib/novel.py:3591
+#: lib/novel/author.py:248
 msgid "Author check: the request failed ({}); asking for the brief anyway."
 msgstr ""
 
-#: lib/novel.py:3721
+#: lib/novel/author.py:152
+msgid "; it warns that more than one writer has this name"
+msgstr ""
+
+#: lib/novel/author.py:150
+msgid "; works it names: {}"
+msgstr ""
+
+#: lib/novel/calls.py:136
+msgid "request"
+msgstr ""
+
+#: lib/novel/calls.py:214
+msgid "Giving up after {} attempts. Last error: {}"
+msgstr ""
+
+#: lib/novel/calls.py:219
+msgid ""
+"The requests ask for the flex service tier, which fails instead of falling back when there is no flex capacity: try again later, or translate the book with the default tier."
+msgstr ""
+
+#: lib/novel/calls.py:237
+msgid ""
+"{label}: the reply covered {found} of {asked} paragraphs (numbers kept: {numbers})."
+msgstr ""
+
+#: lib/novel/calls.py:70
+msgid "disabled by user setting"
+msgstr ""
+
+#: lib/novel/calls.py:146 lib/novel/calls.py:351 lib/novel/calls.py:159 lib/novel/calls.py:171 lib/novel/translator.py:521 lib/novel/translator.py:260 novel.py:213
+msgid "Translation canceled."
+msgstr "Traduction annulée."
+
+#: lib/novel/calls.py:241 lib/novel/prompting.py:129
+msgid "none"
+msgstr ""
+
+#: lib/novel/calls.py:303
+msgid "slipped numbers"
+msgstr ""
+
+#: lib/novel/calls.py:331
+msgid ""
+"{label}: {count} translation(s) set aside, they cannot be of their paragraph: {details}. They are asked for again."
+msgstr ""
+
+#: lib/novel/calls.py:72
+msgid "engine does not advertise support"
+msgstr ""
+
+#: lib/novel/calls.py:74
+msgid "unknown"
+msgstr ""
+
+#: lib/novel/calls.py:148
+msgid "  -> {}: sent {} chars (~{} tokens), waiting for the model..."
+msgstr ""
+
+#: lib/novel/calls.py:234
+msgid "a reply covering {} of {} paragraphs"
+msgstr ""
+
+#: lib/novel/calls.py:245
+msgid "Generation id: {}."
+msgstr ""
+
+#: lib/novel/calls.py:251
+msgid "It begins: {}"
+msgstr ""
+
+#: lib/novel/calls.py:311
+msgid "a reply wrong in {} of {} paragraphs"
+msgstr ""
+
+#: lib/novel/calls.py:62
+msgid ""
+"Output format: structured JSON (engine={eng}, capability={cap}, setting={s}). Chunks can safely hold more paragraphs than with text markers."
+msgstr ""
+
+#: lib/novel/calls.py:75
+msgid ""
+"Output format: text markers [N] (engine={eng}, capability={cap}, setting={s}, reason={reason})."
+msgstr ""
+
+#: lib/novel/calls.py:161
 msgid "  <- {}: {} chars (~{} tokens) in {}s{}."
 msgstr ""
 
-#: lib/novel.py:4014
-msgid "Could not save the report: {}"
-msgstr ""
-
-#: lib/novel.py:4090
-msgid ""
-"{name} gave {failures} unreliable replies out of {requests} with this model, and {share} of the text it was sent had to be set aside, moved or asked for again. Exclude it in the engine settings (OpenRouter: provider ignore) or pick another model."
-msgstr ""
-
-#: lib/novel.py:4343
+#: lib/novel/calls.py:293
 msgid ""
 "{label}: the reply numbers slipped from paragraph {first} on; {count} translation(s) moved back under their paragraph, by up to {furthest} place(s), and {left} left out. The model or the provider is not reliable at this size."
 msgstr ""
 
-#: lib/novel.py:4437
-msgid "Reasoning turned off for {} (novel_context_reasoning is off)."
-msgstr ""
-
-#: lib/novel.py:4456
-msgid "Reply for {} capped at {} tokens (novel_context_max_tokens)."
-msgstr ""
-
-#: lib/novel.py:5155
-msgid "Summary generation failed: {}"
-msgstr ""
-
-#: lib/novel.py:5228
-msgid ""
-"Glossary extraction: reply not terminated, recovered {} complete entries."
-msgstr ""
-
-#: lib/novel.py:5238
-msgid ""
-"Glossary extraction: JSON not usable, recovered {} entries via fallback parser."
-msgstr ""
-
-#: lib/novel.py:5350
-msgid "Summary + glossary extraction failed: {}"
-msgstr ""
-
-#: lib/novel.py:5451
-msgid ""
-"Forms of address: the report on chapter {} gives \"{}\" for {} to {}; kept \"{}\", which you set."
-msgstr ""
-
-#: lib/novel.py:5458
-msgid ""
-"Forms of address: the report on chapter {} gives \"{}\" for {} to {}; kept \"{}\", settled in chapter {}."
-msgstr ""
-
-#: lib/novel.py:5676
-msgid ""
-"  {} of {} paragraphs are already translated in the cache; asking the model for the remaining {}."
-msgstr ""
-
-#: lib/novel.py:3495
-msgid "; it warns that more than one writer has this name"
-msgstr ""
-
-#: lib/novel.py:3766
+#: lib/novel/calls.py:206
 msgid "Request failed after {}s (attempt {}/{}): {}"
 msgstr ""
 
-#: lib/novel.py:4153 lib/novel.py:4229
-msgid ""
-"Tokens of {} request(s) are estimated: the provider did not report them."
-msgstr ""
-
-#: lib/novel.py:3742
+#: lib/novel/calls.py:182
 msgid ""
 "{label}: no provider takes every parameter of the request ({error}). Asking again without requiring them."
 msgstr ""
 
-#: lib/novel.py:3757
+#: lib/novel/calls.py:197
 msgid "{label}: rate limited ({error}); trying again in {delay}s."
 msgstr ""
 
-#: lib/novel.py:3946
+#: lib/novel/chunks.py:93 lib/novel/chunks.py:349
+msgid "chapter {} chunk {}/{}"
+msgstr ""
+
+#: lib/novel/chunks.py:166
+msgid ", asked for in {} requests"
+msgstr ""
+
+#: lib/novel/chunks.py:268
+msgid ""
+"The reply numbered its paragraphs from 1 instead of keeping the numbers it was given; matched them by order."
+msgstr ""
+
+#: lib/novel/chunks.py:115
+msgid "Alignment retry {}: {} missing markers{}."
+msgstr ""
+
+#: lib/novel/chunks.py:133
+msgid "{}, alignment retry {}"
+msgstr ""
+
+#: lib/novel/chunks.py:148
+msgid "Warning: {} paragraph(s) missing after retries: {}"
+msgstr ""
+
+#: lib/novel/chunks.py:276
+msgid ""
+"Incomplete JSON reply ({} chars): recovered {}/{} paragraph(s), missing {}. They are requested again right away, which costs one small extra call. Only if whole chapters keep coming back short is the model hitting its output limit -- lower the paragraphs-per-chunk cap then."
+msgstr ""
+
+#: lib/novel/chunks.py:371
+msgid "Structured retry {}: {} missing entries{}."
+msgstr ""
+
+#: lib/novel/chunks.py:390
+msgid "{}, JSON retry {}"
+msgstr ""
+
+#: lib/novel/chunks.py:411
+msgid ""
+"Structured path could not resolve {} paragraph(s); falling back to text markers for those."
+msgstr ""
+
+#: lib/novel/chunks.py:429
+msgid "Warning: {} paragraph(s) missing after all retries: {}"
+msgstr ""
+
+#: lib/novel/probe.py:129
+msgid "Translations:"
+msgstr ""
+
+#: lib/novel/probe.py:134
+msgid "Log:"
+msgstr ""
+
+#: lib/novel/probe.py:117
+msgid "Numbers and content: aligned, every check passed."
+msgstr ""
+
+#: lib/novel/probe.py:80
+msgid "Engine: {}"
+msgstr ""
+
+#: lib/novel/probe.py:84
+msgid "Languages: {} to {}"
+msgstr ""
+
+#: lib/novel/probe.py:87
+msgid "Output format: {}"
+msgstr ""
+
+#: lib/novel/probe.py:88
+msgid "structured JSON"
+msgstr ""
+
+#: lib/novel/probe.py:89
+msgid "text markers"
+msgstr ""
+
+#: lib/novel/probe.py:111
+msgid "Time: {}s"
+msgstr ""
+
+#: lib/novel/probe.py:115
+msgid "Paragraphs back: {} of {}"
+msgstr ""
+
+#: lib/novel/probe.py:83
+msgid "Model: {}"
+msgstr ""
+
+#: lib/novel/probe.py:92
+msgid "Provider: {}"
+msgstr ""
+
+#: lib/novel/probe.py:97
+msgid "Service tier: {} (asked for: {})"
+msgstr ""
+
+#: lib/novel/probe.py:101
+msgid "Finish reason: {}"
+msgstr ""
+
+#: lib/novel/probe.py:104
+msgid "Generation id: {}"
+msgstr ""
+
+#: lib/novel/probe.py:108
+msgid "Last reply: {} in + {} out tokens{}"
+msgstr ""
+
+#: lib/novel/probe.py:113
+msgid "Failed: {}"
+msgstr ""
+
+#: lib/novel/probe.py:119
+msgid ""
+"Numbers and content: NOT reliable -- {} paragraph(s) never came back right, even after the retries. Do not send a book to this model on this provider."
+msgstr ""
+
+#: lib/novel/probe.py:126
+msgid "Requests needed: {} (retries were necessary)."
+msgstr ""
+
+#: lib/novel/probe.py:132
+msgid "(missing)"
+msgstr ""
+
+#: lib/novel/prompting.py:97
+msgid "Dialogue punctuation: using the rule from the settings."
+msgstr ""
+
+#: lib/novel/prompting.py:115
+msgid "Dialogue punctuation: the source shows no convention to follow."
+msgstr ""
+
+#: lib/novel/prompting.py:122
+msgid ""
+"Dialogue punctuation read off the source: {primary}, the choice of {votes} of the {voters} chapter(s) that show one (counts: {counts}; paragraphs opening with a dash: {dash}). Every chapter will be asked to use it."
+msgstr ""
+
+#: lib/novel/prompting.py:103
+msgid ""
+"Dialogue punctuation as set in the settings: {}. Every chapter will be asked to use it."
+msgstr ""
+
+#: lib/novel/replies.py:99
+msgid "shortened with an ellipsis"
+msgstr ""
+
+#: lib/novel/replies.py:100
+msgid "placeholders unlike the source"
+msgstr ""
+
+#: lib/novel/replies.py:101
+msgid "same text as another paragraph"
+msgstr ""
+
+#: lib/novel/replies.py:102
+msgid "opens as dialogue where the source does not, or the reverse"
+msgstr ""
+
+#: lib/novel/replies.py:104
+msgid "length out of proportion with the source"
+msgstr ""
+
+#: lib/novel/report.py:287
+msgid "translation"
+msgstr ""
+
+#: lib/novel/report.py:288
+msgid "retries"
+msgstr ""
+
+#: lib/novel/report.py:289
+msgid "summaries and glossary"
+msgstr ""
+
+#: lib/novel/report.py:290
+msgid "author brief"
+msgstr ""
+
+#: lib/novel/report.py:291
+msgid "other"
+msgstr ""
+
+#: lib/novel/report.py:369 lib/novel/report.py:426
+msgid "Requests and tokens, this book, every run so far"
+msgstr ""
+
+#: lib/novel/report.py:401 lib/novel/report.py:476
+msgid "Providers"
+msgstr ""
+
+#: lib/novel/report.py:412 lib/novel/report.py:498
+msgid "Advice"
+msgstr ""
+
+#: lib/novel/report.py:118
+msgid "(provider not named)"
+msgstr ""
+
+#: lib/novel/report.py:359
+msgid "Service tier that served the replies: {}."
+msgstr ""
+
+#: lib/novel/report.py:39
+msgid " via {}"
+msgstr ""
+
+#: lib/novel/report.py:42
+msgid ", {} tier"
+msgstr ""
+
+#: lib/novel/report.py:45
+msgid ", {} in + {} out tokens"
+msgstr ""
+
+#: lib/novel/report.py:51
+msgid " -- stopped early: {}"
+msgstr ""
+
+#: lib/novel/report.py:372 lib/novel/report.py:429
+msgid "(no request yet)"
+msgstr ""
+
+#: lib/novel/report.py:403 lib/novel/report.py:478
+msgid "(none named by the engine)"
+msgstr ""
+
+#: lib/novel/report.py:405
+msgid ""
+"{name}: {requests} replies, {failures} unreliable, {share} of its text set aside or moved"
+msgstr ""
+
+#: lib/novel/report.py:409
+msgid "(excluded from the current run)"
+msgstr ""
+
+#: lib/novel/report.py:416 lib/novel/report.py:503
+msgid "Nothing to report: every provider answered reliably so far."
+msgstr ""
+
+#: lib/novel/report.py:188
+msgid ""
+"{provider} gave {count} unreliable replies (the last: {what}): excluded for the rest of this run (novel_provider_failures_before_exclusion)."
+msgstr ""
+
+#: lib/novel/report.py:333
+msgid ""
+"{count} translation(s) came back under the wrong number and were moved back under their paragraph. The model loses count at this chunk size: a lower \"paragraphs per chunk\" would help, and the log says which provider served those replies."
+msgstr ""
+
+#: lib/novel/report.py:374 lib/novel/report.py:440
+msgid "total"
+msgstr ""
+
+#: lib/novel/report.py:377 lib/novel/report.py:437
+msgid "requests"
+msgstr ""
+
+#: lib/novel/report.py:377 lib/novel/report.py:437
+msgid "tokens in"
+msgstr ""
+
+#: lib/novel/report.py:377 lib/novel/report.py:437
+msgid "tokens out"
+msgstr ""
+
+#: lib/novel/report.py:378 lib/novel/report.py:438
+msgid "cost"
+msgstr ""
+
+#: lib/novel/report.py:378 lib/novel/report.py:438
+msgid "time"
+msgstr ""
+
+#: lib/novel/report.py:390 lib/novel/report.py:466
+msgid "Total time of the runs: {}"
+msgstr ""
+
+#: lib/novel/report.py:392 lib/novel/report.py:468
+msgid ""
+"Text sent for translation: {chars} characters, of which {share} had to be set aside, moved or asked for again."
+msgstr ""
+
+#: lib/novel/report.py:247
+msgid "Could not save the report: {}"
+msgstr ""
+
+#: lib/novel/report.py:323
+msgid ""
+"{name} gave {failures} unreliable replies out of {requests} with this model, and {share} of the text it was sent had to be set aside, moved or asked for again. Exclude it in the engine settings (OpenRouter: provider ignore) or pick another model."
+msgstr ""
+
+#: lib/novel/report.py:386 lib/novel/report.py:461
+msgid ""
+"Tokens of {} request(s) are estimated: the provider did not report them."
+msgstr ""
+
+#: lib/novel/report.py:179
 msgid ""
 "{provider} gave {count} unreliable replies (the last: {what}), but it is not excluded: {reason}."
 msgstr ""
 
-#: lib/novel.py:4254
+#: lib/novel/report.py:486
 msgid "provider"
 msgstr ""
 
-#: lib/novel.py:4254
+#: lib/novel/report.py:486
 msgid "replies"
 msgstr ""
 
-#: lib/novel.py:4254
+#: lib/novel/report.py:486
 msgid "unreliable"
 msgstr ""
 
-#: lib/novel.py:4255
+#: lib/novel/report.py:487
 msgid "text set aside or moved"
 msgstr ""
 
-#: lib/novel.py:4263
+#: lib/novel/report.py:495
 msgid "excluded from the current run"
 msgstr ""
 
-#: lib/novel.py:3493
-msgid "; works it names: {}"
+#: lib/novel/sizing.py:96
+msgid "the cap in the settings"
 msgstr ""
 
-#: lib/presets.py:339
+#: lib/novel/sizing.py:95
+msgid "the model's limit"
+msgstr ""
+
+#: lib/novel/sizing.py:113
+msgid "Sizing: {} tokens of budget less {} reserved for the running context"
+msgstr ""
+
+#: lib/novel/sizing.py:120
+msgid "so a chunk carries up to {} source tokens"
+msgstr ""
+
+#: lib/novel/sizing.py:75
+msgid ""
+"Chunk budget lowered from {} to {} source tokens: a reply may run to {} tokens ({}), and a translation is about {} times its source with the JSON around it."
+msgstr ""
+
+#: lib/novel/sizing.py:116
+msgid "a reply of at most {} tokens ({}) holds about {} of source"
+msgstr ""
+
+#: lib/novel/sizing.py:123
+msgid "and {} paragraphs"
+msgstr ""
+
+#: lib/novel/sizing.py:150
+msgid ""
+"Reply room: each chunk asks the model for {} times its source plus {} tokens, capped at {} tokens (novel_reply_max_tokens)."
+msgstr ""
+
+#: lib/novel/story.py:410
+msgid "summary + glossary of chapter {}, from the source"
+msgstr ""
+
+#: lib/novel/story.py:444
+msgid ""
+"The reply carried the glossary but no summary; asking for the summary on its own."
+msgstr ""
+
+#: lib/novel/story.py:245
+msgid ""
+"Summary of chapter {} came back {} chars long, well past the {} it was asked for; stored the first {} chars so it does not crowd out the context of the chapters that follow."
+msgstr ""
+
+#: lib/novel/story.py:311
+msgid "Glossary extraction: could not parse JSON, skipping."
+msgstr ""
+
+#: lib/novel/story.py:203
+msgid "Summary input truncated: {} -> {} chars."
+msgstr ""
+
+#: lib/novel/story.py:220
+msgid "summary of chapter {}"
+msgstr ""
+
+#: lib/novel/story.py:322
+msgid ""
+"Glossary: {} of the {} entries returned for chapter {} were already known and were dropped."
+msgstr ""
+
+#: lib/novel/story.py:328
+msgid ""
+"Glossary: the model listed {} new entries for chapter {} against a limit of {}; the first {} are kept (novel_glossary_chapter_max_entries)."
+msgstr ""
+
+#: lib/novel/story.py:335
+msgid "Glossary: +{} new entries (chapter {})."
+msgstr ""
+
+#: lib/novel/story.py:346
+msgid ""
+"Glossary prompt: listing {} of {} known entries (the ones chapter {} mentions)."
+msgstr ""
+
+#: lib/novel/story.py:537
+msgid "Forms of address: {} to {} changes from \"{}\" to \"{}\" in chapter {}{}."
+msgstr ""
+
+#: lib/novel/story.py:548
+msgid "Forms of address: +{} settled (chapter {})."
+msgstr ""
+
+#: lib/novel/story.py:81
+msgid "Reasoning turned off for {} (novel_context_reasoning is off)."
+msgstr ""
+
+#: lib/novel/story.py:100
+msgid "Reply for {} capped at {} tokens (novel_context_max_tokens)."
+msgstr ""
+
+#: lib/novel/story.py:222
+msgid "Summary generation failed: {}"
+msgstr ""
+
+#: lib/novel/story.py:295
+msgid ""
+"Glossary extraction: reply not terminated, recovered {} complete entries."
+msgstr ""
+
+#: lib/novel/story.py:305
+msgid ""
+"Glossary extraction: JSON not usable, recovered {} entries via fallback parser."
+msgstr ""
+
+#: lib/novel/story.py:417
+msgid "Summary + glossary extraction failed: {}"
+msgstr ""
+
+#: lib/novel/story.py:518
+msgid ""
+"Forms of address: the report on chapter {} gives \"{}\" for {} to {}; kept \"{}\", which you set."
+msgstr ""
+
+#: lib/novel/story.py:525
+msgid ""
+"Forms of address: the report on chapter {} gives \"{}\" for {} to {}; kept \"{}\", settled in chapter {}."
+msgstr ""
+
+#: lib/novel/translator.py:241
+msgid "Starting."
+msgstr ""
+
+#: lib/novel/translator.py:276 novel.py:220
+msgid "Translation completed."
+msgstr ""
+
+#: lib/novel/translator.py:459
+msgid "unlimited"
+msgstr ""
+
+#: lib/novel/translator.py:462
+msgid "disabled"
+msgstr ""
+
+#: lib/novel/translator.py:221
+msgid "No chapters to translate."
+msgstr ""
+
+#: lib/novel/translator.py:489
+msgid ""
+"Chunks in flight at once: the context around each chunk is the source text, the translated overlap needs the previous chunk to be done (novel_chunk_context)."
+msgstr ""
+
+#: lib/novel/translator.py:591
+msgid ""
+"Chapter {}: {} paragraph(s) could not be translated after every retry (positions {})."
+msgstr ""
+
+#: lib/novel/translator.py:600
+msgid ""
+"Going on with the next chapter, as configured: these paragraphs keep their source text."
+msgstr ""
+
+#: lib/novel/translator.py:150
+msgid ""
+"Chapter {} is not part of the story{}: its summary and glossary are discarded."
+msgstr ""
+
+#: lib/novel/translator.py:242
+msgid "Total chapters: {}"
+msgstr ""
+
+#: lib/novel/translator.py:247
+msgid "Resuming from chapter: {}"
+msgstr ""
+
+#: lib/novel/translator.py:272
+msgid "Completed {} chapter(s) in {} minutes."
+msgstr ""
+
+#: lib/novel/translator.py:282
+msgid "Chapter {}/{}: {}"
+msgstr ""
+
+#: lib/novel/translator.py:338
+msgid "  Nothing left to translate in this chapter."
+msgstr ""
+
+#: lib/novel/translator.py:418
+msgid ""
+"Chapter {} (\"{}\") stays in the original language (novel_untranslated_titles)."
+msgstr ""
+
+#: lib/novel/translator.py:463
+msgid ""
+"Split into {} chunk(s). Caps: {} tokens / {} paragraphs. Overlap: {} paragraphs."
+msgstr ""
+
+#: lib/novel/translator.py:582
+msgid ""
+"Chapter {}: {} paragraph(s) still missing; sending them again in smaller chunks."
+msgstr ""
+
+#: lib/novel/translator.py:597
+msgid ""
+"The chapter is left unfinished so that a resume asks for them again; what was translated is in the cache."
+msgstr ""
+
+#: lib/novel/translator.py:626
+msgid ""
+"Metadata, contents and front matter: {} of {} paragraphs to translate."
+msgstr ""
+
+#: lib/novel/translator.py:669
+msgid "Chapter {}/{} done, {}% of the text."
+msgstr ""
+
+#: lib/novel/translator.py:236
+msgid "Nothing to do (progress={}, chapters={})."
+msgstr ""
+
+#: lib/novel/translator.py:244
+msgid "Model reply limit: {} tokens."
+msgstr ""
+
+#: lib/novel/translator.py:288
+msgid "  Structure: {} page(s), {} paragraphs, {} chars. page_ids: {}"
+msgstr ""
+
+#: lib/novel/translator.py:299
+msgid "Chapter {} has no translatable content, skipping."
+msgstr ""
+
+#: lib/novel/translator.py:310
+msgid ""
+"Chapter {} is front matter by its title: translated, but no summary or glossary is asked for it (novel_front_matter_titles)."
+msgstr ""
+
+#: lib/novel/translator.py:402
+msgid ""
+"Chapter {}: {} chars, below threshold {}. Skipping summary + glossary extraction."
+msgstr ""
+
+#: lib/novel/translator.py:408
+msgid ""
+"Chapter {} is the last one: skipping summary + glossary, nothing comes after them."
+msgstr ""
+
+#: lib/novel/translator.py:476
+msgid "  Chunk {}/{}: {} paragraphs, ~{} tokens (closed by: {})."
+msgstr ""
+
+#: lib/novel/translator.py:494
+msgid "Chunks in flight at once: {}."
+msgstr ""
+
+#: lib/novel/translator.py:648
+msgid "Summary (chapter {}): {}"
+msgstr ""
+
+#: lib/novel/translator.py:651
+msgid "Summary (chapter {}): empty response."
+msgstr ""
+
+#: lib/novel/translator.py:333
+msgid ""
+"  {} of {} paragraphs are already translated in the cache; asking the model for the remaining {}."
+msgstr ""
+
+#: lib/presets.py:333
 msgid "Hy-MT translation model (llama.cpp)"
 msgstr ""
 
@@ -1525,7 +1525,7 @@ msgstr ""
 msgid "Prompt"
 msgstr ""
 
-#: lib/settings.py:985 novel.py:469 novel.py:1077 text_view.py:662
+#: lib/settings.py:985 novel.py:469 novel.py:1079 text_view.py:662
 msgid "Chapters"
 msgstr ""
 
@@ -2175,89 +2175,89 @@ msgid ""
 "The price and speed the requests are served at. flex is discounted and slower, and only some providers offer it (OpenAI, Google): with no flex capacity a request fails rather than fall back to the standard tier. priority costs more. The reply says which tier served it, and the log and the report say it too. Preselected from the preset, and flex when the model has it (unless the preset says otherwise)."
 msgstr ""
 
-#: novel.py:1083 text_view.py:667
+#: novel.py:1085 text_view.py:667
 msgid "Metadata, contents and front matter"
 msgstr ""
 
-#: novel.py:1121
+#: novel.py:1123
 msgid ""
 "You changed the author brief, the glossary or the forms of address after the translation had started. What is already translated followed the previous version, so the book may not read consistently. Once every chapter is done, \"Re-run all\" translates it again with what you wrote."
 msgstr ""
 
-#: novel.py:1139
+#: novel.py:1141
 msgid "Text"
 msgstr ""
 
-#: novel.py:1153
+#: novel.py:1155
 msgid ""
 "No brief yet. Write one here and every chapter is translated by it. Leave it empty and the model is asked for one when the translation starts, unless the plugin settings say \"Do not ask\" (\"How the author writes\")."
 msgstr ""
 
-#: novel.py:1160
+#: novel.py:1162
 msgid "Author"
 msgstr ""
 
-#: novel.py:1169
+#: novel.py:1171
 msgid "Summaries"
 msgstr ""
 
-#: novel.py:1193
+#: novel.py:1195
 msgid ""
 "Add a name and how to translate it. An entry written or corrected here is used as it is: the model never changes it, and the glossary size limit never drops it."
 msgstr ""
 
-#: novel.py:1200
+#: novel.py:1202
 msgid ""
 "Remove the entries selected. The model may list a name again when a later chapter introduces it."
 msgstr ""
 
-#: novel.py:1222
+#: novel.py:1224
 msgid "Glossary"
 msgstr ""
 
-#: novel.py:1243
+#: novel.py:1245
 msgid ""
 "Say how one character addresses another: the speaker and the listener as the glossary names them, the form, and the chapter it holds from. A form written or corrected here is used as it is: the model never changes it."
 msgstr ""
 
-#: novel.py:1251
+#: novel.py:1253
 msgid ""
 "Remove the forms selected. The model settles the pair again the next time the two speak to each other."
 msgstr ""
 
-#: novel.py:1263
+#: novel.py:1265
 msgid "Address"
 msgstr ""
 
-#: novel.py:1268
+#: novel.py:1270
 msgid "Log"
 msgstr "Registre"
 
-#: novel.py:1276
+#: novel.py:1278
 msgid ""
 "Requests, tokens, cost and time of this book, the providers that served it and how reliably, and what to change if one of them misbehaved: written after every chapter."
 msgstr ""
 
-#: novel.py:1280
+#: novel.py:1282
 msgid "Report"
 msgstr ""
 
-#: novel.py:1842
+#: novel.py:1844
 msgid ""
 "Every chapter is done. Translate the whole book again?\n"
 "\n"
 "The summaries, the glossary, the forms of address and the author brief are kept; every paragraph is sent to the model again."
 msgstr ""
 
-#: novel.py:1919
+#: novel.py:1921
 msgid "Cancel requested..."
 msgstr ""
 
-#: novel.py:2073 novel.py:1206
+#: novel.py:2075 novel.py:1208
 msgid "Reset context"
 msgstr ""
 
-#: novel.py:2074
+#: novel.py:2076
 msgid ""
 "This will discard all summaries, the glossary, the forms of address and the author brief, and reset chapter progress to 0. The already-translated paragraphs will remain in cache. Continue?"
 msgstr ""
@@ -2284,7 +2284,7 @@ msgid ""
 "This translation was made from the {} file of the book, which is no longer in the library."
 msgstr ""
 
-#: novel.py:468 novel.py:641 novel.py:974 preset_page.py:92
+#: novel.py:468 novel.py:641 novel.py:976 preset_page.py:92
 msgid "Preset"
 msgstr ""
 
@@ -2317,7 +2317,7 @@ msgstr "Langue cible"
 msgid "Input Format"
 msgstr "Format d'entrée"
 
-#: novel.py:687 novel.py:1316 setting.py:199
+#: novel.py:687 novel.py:1318 setting.py:199
 msgid "Output Format"
 msgstr "Format de sortie"
 
@@ -2337,96 +2337,96 @@ msgstr ""
 msgid "Choose a model."
 msgstr ""
 
-#: novel.py:1018
+#: novel.py:1020
 msgid "Loading ebook data, please wait..."
 msgstr "Chargeant les données du ebook, attendre svp..."
 
-#: novel.py:1049
+#: novel.py:1051
 msgid "No translatable content detected in this book."
 msgstr ""
 
-#: novel.py:1115
+#: novel.py:1117
 msgid "Ready."
 msgstr ""
 
-#: novel.py:1175
+#: novel.py:1177
 msgid "Source"
 msgstr ""
 
-#: novel.py:1175 setting.py:405 setting.py:78 text_view.py:177
+#: novel.py:1177 setting.py:405 setting.py:78 text_view.py:177
 msgid "Translation"
 msgstr ""
 
-#: novel.py:1175
+#: novel.py:1177
 msgid "Type"
 msgstr ""
 
-#: novel.py:1175 novel.py:1230
+#: novel.py:1177 novel.py:1232
 msgid "Notes"
 msgstr ""
 
-#: novel.py:1192
+#: novel.py:1194
 msgid "Add entry"
 msgstr ""
 
-#: novel.py:1199 novel.py:1250
+#: novel.py:1201 novel.py:1252
 msgid "Remove"
 msgstr ""
 
-#: novel.py:1229
+#: novel.py:1231
 msgid "Speaker"
 msgstr ""
 
-#: novel.py:1229
+#: novel.py:1231
 msgid "Listener"
 msgstr ""
 
-#: novel.py:1229
+#: novel.py:1231
 msgid "Form"
 msgstr ""
 
-#: novel.py:1229
+#: novel.py:1231
 msgid "From chapter"
 msgstr ""
 
-#: novel.py:1242
+#: novel.py:1244
 msgid "Add form"
 msgstr ""
 
-#: novel.py:1296 novel.py:1825
+#: novel.py:1298 novel.py:1827
 msgid "Start / Resume"
 msgstr ""
 
-#: novel.py:1298
+#: novel.py:1300
 msgid "Cancel"
 msgstr ""
 
-#: novel.py:1302
+#: novel.py:1304
 msgid "Build translated ebook"
 msgstr ""
 
-#: novel.py:1311 text_view.py:696
+#: novel.py:1313 text_view.py:696
 msgid "Close"
 msgstr ""
 
-#: novel.py:1645
+#: novel.py:1647
 msgid "Written or corrected by you: the model never changes it."
 msgstr ""
 
-#: novel.py:1825
+#: novel.py:1827
 msgid "Re-run all"
 msgstr ""
 
-#: novel.py:2029
+#: novel.py:2031
 msgid "The book is still being prepared. Please wait a moment."
 msgstr ""
 
-#: novel.py:2036
+#: novel.py:2038
 msgid ""
 "The translation is still running. Stop it and close the window? What is already translated stays in the cache and the next start resumes from there."
 msgstr ""
 
-#: novel.py:2116
+#: novel.py:2118
 msgid ""
 "Building translated ebook in background. Watch the jobs panel for progress."
 msgstr ""
@@ -2444,28 +2444,28 @@ msgstr ""
 msgid "flex: not offered for this model"
 msgstr ""
 
-#: novel.py:961
+#: novel.py:963
 msgid "{} (from the preset)"
 msgstr ""
 
-#: novel.py:979
+#: novel.py:981
 msgid "Target"
 msgstr ""
 
-#: novel.py:1063
+#: novel.py:1065
 msgid "Failed to prepare the book: {}"
 msgstr ""
 
-#: novel.py:1405 novel.py:2098
+#: novel.py:1407 novel.py:2100
 msgid "{done}/{total} chapters done, {pct}% of the text."
 msgstr ""
 
-#: novel.py:2011
+#: novel.py:2013
 msgid ""
 "All chapters translated. Click \"Build translated ebook\" to produce the output."
 msgstr ""
 
-#: novel.py:2050
+#: novel.py:2052
 msgid "Stopping..."
 msgstr ""
 
@@ -2473,12 +2473,12 @@ msgstr ""
 msgid "(none)"
 msgstr ""
 
-#: novel.py:1853
+#: novel.py:1855
 msgid ""
 "{} paragraph(s) corrected by hand are translated again too, and the corrections lost. To keep them and compare, start a new translation of the book instead."
 msgstr ""
 
-#: novel.py:2121
+#: novel.py:2123
 msgid "Failed to launch build job: {}"
 msgstr ""
 
@@ -2490,7 +2490,7 @@ msgstr ""
 msgid "Created {created} from the {fmt} file."
 msgstr ""
 
-#: novel.py:1449
+#: novel.py:1451
 msgid "Chapter {}"
 msgstr ""
 

@@ -4,24 +4,32 @@ from unittest.mock import Mock, patch, call
 
 from ...lib.cache import Paragraph
 from ...lib.exception import TranslationCanceled, TranslationFailed
-from ...lib.novel import (
-    Chapter, ChapterBuilder, TokenBudget, ContextManager, NovelTranslator,
-    DEFAULT_NOVEL_TRANSLATION_PROMPT, DEFAULT_NOVEL_CONTEXT_SOURCE_PROMPT,
-    _extract_json_string,
-    tag_paragraphs, parse_tagged_response, _extract_json_object,
-    _extract_entities_fallback, suspicious_translations, _ranges,
-    realign_shifted, title_matches, probe_engine, PROBE_PARAGRAPHS,
-    INFO_NOVEL_USAGE, INFO_NOVEL_REPORT,
-    novel_cache_id, _href_to_page_id,
-    detect_dialogue_style, detect_book_dialogue_style,
-    dialogue_convention_style, dialogue_instruction, collapse_blank_lines,
-    DIALOGUE_CONVENTIONS,
-    NO_AUTHOR_INFORMATION, book_excerpt,
+from ...lib.novel.author import book_excerpt
+from ...lib.novel.budget import TokenBudget
+from ...lib.novel.chapters import (
+    Chapter, ChapterBuilder, _href_to_page_id, title_matches)
+from ...lib.novel.context import (
+    ContextManager, novel_cache_id,
     INFO_NOVEL_SUMMARIES, INFO_NOVEL_GLOSSARY, INFO_NOVEL_PROGRESS,
-    INFO_NOVEL_STYLE, INFO_NOVEL_STYLE_NOTE, INFO_NOVEL_ADDRESS)
+    INFO_NOVEL_STYLE, INFO_NOVEL_STYLE_NOTE, INFO_NOVEL_ADDRESS,
+    INFO_NOVEL_USAGE, INFO_NOVEL_REPORT)
+from ...lib.novel.dialogue import (
+    detect_dialogue_style, detect_book_dialogue_style,
+    dialogue_convention_style, dialogue_instruction, DIALOGUE_CONVENTIONS)
+from ...lib.novel.probe import probe_engine, PROBE_PARAGRAPHS
+from ...lib.novel.prompts import (
+    DEFAULT_NOVEL_TRANSLATION_PROMPT, DEFAULT_NOVEL_CONTEXT_SOURCE_PROMPT,
+    NO_AUTHOR_INFORMATION)
+from ...lib.novel.replies import (
+    extract_json_string, extract_json_object, extract_entities_fallback,
+    tag_paragraphs, parse_tagged_response, suspicious_translations,
+    realign_shifted)
+from ...lib.novel.text import collapse_blank_lines, ranges
+from ...lib.novel.translator import NovelTranslator
 
 
-module_name = 'calibre_plugins.novel_translator.lib.novel'
+# Where the clock is read and waits are made.
+module_name = 'calibre_plugins.novel_translator.lib.novel.calls'
 
 
 def make_paragraph(pid, text, page='p1', ignored=False):
@@ -849,35 +857,35 @@ class TestTagging(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# _extract_json_object
+# extract_json_object
 # ---------------------------------------------------------------------------
 
 
 class TestExtractJson(unittest.TestCase):
     def test_clean_json(self):
         self.assertEqual(
-            {'a': 1}, _extract_json_object('{"a": 1}'))
+            {'a': 1}, extract_json_object('{"a": 1}'))
 
     def test_with_prose_prefix(self):
         self.assertEqual(
             {'entities': []},
-            _extract_json_object('Here is the JSON:\n{"entities": []}'))
+            extract_json_object('Here is the JSON:\n{"entities": []}'))
 
     def test_with_code_fence(self):
         self.assertEqual(
             {'x': 'y'},
-            _extract_json_object('```json\n{"x": "y"}\n```'))
+            extract_json_object('```json\n{"x": "y"}\n```'))
 
     def test_ignores_braces_in_strings(self):
         self.assertEqual(
             {'text': 'this { is not } a brace'},
-            _extract_json_object('{"text": "this { is not } a brace"}'))
+            extract_json_object('{"text": "this { is not } a brace"}'))
 
     def test_returns_none_when_invalid(self):
-        self.assertIsNone(_extract_json_object('no json here'))
-        self.assertIsNone(_extract_json_object(''))
-        self.assertIsNone(_extract_json_object(None))
-        self.assertIsNone(_extract_json_object('{"broken":'))
+        self.assertIsNone(extract_json_object('no json here'))
+        self.assertIsNone(extract_json_object(''))
+        self.assertIsNone(extract_json_object(None))
+        self.assertIsNone(extract_json_object('{"broken":'))
 
 
 class TestExtractEntitiesFallback(unittest.TestCase):
@@ -887,20 +895,20 @@ class TestExtractEntitiesFallback(unittest.TestCase):
             '"Aslan" -> "Aslan" (character): the lion king\n'
             '"Narnia" -> "Narnia" (place)\n'
             'End of list.')
-        entities = _extract_entities_fallback(text)
+        entities = extract_entities_fallback(text)
         sources = [e['source'] for e in entities]
         self.assertIn('Aslan', sources)
         self.assertIn('Narnia', sources)
 
     def test_double_arrow_syntax(self):
         text = 'Aslan => Aslan (character) - the lion'
-        entities = _extract_entities_fallback(text)
+        entities = extract_entities_fallback(text)
         self.assertTrue(
             any(e['source'] == 'Aslan' for e in entities))
 
     def test_unicode_arrow(self):
         text = '"Frodo" → "Frodo" (character): the hobbit'
-        entities = _extract_entities_fallback(text)
+        entities = extract_entities_fallback(text)
         self.assertTrue(
             any(e['source'] == 'Frodo' for e in entities))
 
@@ -908,19 +916,19 @@ class TestExtractEntitiesFallback(unittest.TestCase):
         text = (
             'This sentence has many words but is not an entity mapping.\n'
             'Here are the entities I extracted from the chapter:')
-        entities = _extract_entities_fallback(text)
+        entities = extract_entities_fallback(text)
         # No entity mapping in prose (no ``->`` separator).
         self.assertEqual([], entities)
 
     def test_empty_returns_empty(self):
-        self.assertEqual([], _extract_entities_fallback(''))
-        self.assertEqual([], _extract_entities_fallback(None))
+        self.assertEqual([], extract_entities_fallback(''))
+        self.assertEqual([], extract_entities_fallback(None))
 
     def test_dedup_by_source(self):
         text = (
             '"Aslan" -> "Aslan" (character): king\n'
             '"Aslan" -> "Aslan" (character): duplicate line')
-        entities = _extract_entities_fallback(text)
+        entities = extract_entities_fallback(text)
         self.assertEqual(
             1, sum(1 for e in entities if e['source'] == 'Aslan'))
 
@@ -2239,7 +2247,7 @@ class TestStructuredEnginePayloads(unittest.TestCase):
 
     These tests exercise the real engine classes and therefore need the
     ``calibre_plugins.novel_translator`` package to be importable. They
-    are skipped in isolated dev environments (where only ``lib/novel.py``
+    are skipped in isolated dev environments (where only ``lib/novel``
     is loaded standalone) but run normally under ``calibre-debug``.
     """
 
@@ -3141,22 +3149,22 @@ class TestExtractJsonString(unittest.TestCase):
     def test_a_field_of_a_broken_object_is_recovered(self):
         self.assertEqual(
             'Una frase.',
-            _extract_json_string('{"summary": "Una frase.", "entities": [{',
+            extract_json_string('{"summary": "Una frase.", "entities": [{',
                                  'summary'))
 
     def test_escapes_are_decoded(self):
         self.assertEqual(
             'Dice "ciao".',
-            _extract_json_string('{"summary": "Dice \\"ciao\\".", "e',
+            extract_json_string('{"summary": "Dice \\"ciao\\".", "e',
                                  'summary'))
 
     def test_a_truncated_field_yields_nothing(self):
         self.assertEqual(
-            '', _extract_json_string('{"summary": "Una fra', 'summary'))
+            '', extract_json_string('{"summary": "Una fra', 'summary'))
 
     def test_a_missing_field_yields_nothing(self):
         self.assertEqual(
-            '', _extract_json_string('{"entities": []}', 'summary'))
+            '', extract_json_string('{"entities": []}', 'summary'))
 
 
 class TestRequestTimingLog(unittest.TestCase):
@@ -3766,8 +3774,8 @@ class TestSuspiciousTranslations(unittest.TestCase):
         self.assertEqual(('abbreviated', True), flagged[1])
 
     def test_ranges(self):
-        self.assertEqual('1-3, 7, 9-10', _ranges([9, 1, 2, 3, 7, 10]))
-        self.assertEqual('', _ranges([]))
+        self.assertEqual('1-3, 7, 9-10', ranges([9, 1, 2, 3, 7, 10]))
+        self.assertEqual('', ranges([]))
 
 
 class TestReplyCheck(unittest.TestCase):

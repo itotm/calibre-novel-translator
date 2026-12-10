@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.1
+
+* Under the hood only: the pipeline, one file of 6260 lines, is now the
+  package `lib/novel`, a module for each part of the work. Nothing it does
+  has changed.
+
 ## v1.4.0
 
 **Presets: a complete configuration for each model, saved by name**

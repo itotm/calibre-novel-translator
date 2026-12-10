@@ -4,9 +4,9 @@ from unittest.mock import Mock, patch
 
 from ...lib.exception import (
     HTTPRequestError, UnexpectedResult, TranslationFailed)
-from ...lib.novel import (
-    NovelTranslator, ContextManager, describe_error, retry_after,
-    is_rate_limited, is_routing_dead_end)
+from ...lib.novel import NovelTranslator, ContextManager
+from ...lib.novel.errors import (
+    describe_error, retry_after, is_rate_limited, is_routing_dead_end)
 
 
 RATE_LIMIT_BODY = json.dumps({'error': {

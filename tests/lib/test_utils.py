@@ -203,7 +203,7 @@ class TestUtils(unittest.TestCase):
 
 class TestKeepAliveSocket(unittest.TestCase):
     """Tests for the TCP keepalive helper used by the structured
-    output (see lib/novel.py::_translate_with_retry_structured)."""
+    output (see lib/novel/calls.py::_translate_with_retry_structured)."""
 
     def test_class_is_a_socket_subclass(self):
         # _KeepAliveSocket must be usable as a drop-in replacement for

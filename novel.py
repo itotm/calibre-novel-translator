@@ -1,6 +1,6 @@
 """The translation window.
 
-It runs the chapter-aware sequential pipeline defined in ``lib/novel.py``
+It runs the chapter-aware sequential pipeline defined in ``lib/novel``
 on a single ebook. The model operates on whole chapters, so the window
 shows chapter-level progress plus tabs for the running summaries, the
 dynamic glossary, the forms of address, the author brief and the log.

@@ -1009,7 +1009,7 @@ class TestClaudeReplyLimit(unittest.TestCase):
             2048, json.loads(translator.get_body('x'))['max_tokens'])
 
     def test_pipeline_can_lower_it_for_one_call(self):
-        # What lib/novel.py does around a summary call.
+        # What lib/novel does around a summary call.
         self.translator.model = 'claude-sonnet-4-5'
         self.translator.set_source_lang('English')
         self.translator.set_target_lang('Italian')

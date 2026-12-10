@@ -65,7 +65,7 @@ class TestCancelDuringARequest(unittest.TestCase):
                 Exception('connection closed')))
         translator = self._translator(engine)
         translator.set_cancel_request(lambda: bool(canceled))
-        with patch('calibre_plugins.novel_translator.lib.novel.time.sleep'
+        with patch('calibre_plugins.novel_translator.lib.novel.calls.time.sleep'
                    ) as sleep:
             with self.assertRaises(TranslationCanceled):
                 translator._translate_with_retry('system', 'user')
@@ -78,7 +78,7 @@ class TestCancelDuringARequest(unittest.TestCase):
         translator = self._translator(engine)
         calls = []
         translator.set_cancel_request(lambda: len(calls) > 2)
-        with patch('calibre_plugins.novel_translator.lib.novel.time.sleep',
+        with patch('calibre_plugins.novel_translator.lib.novel.calls.time.sleep',
                    side_effect=lambda s: calls.append(s)):
             with self.assertRaises(TranslationCanceled):
                 translator._translate_with_retry('system', 'user')
