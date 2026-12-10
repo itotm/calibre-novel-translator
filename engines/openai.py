@@ -7,6 +7,7 @@ from http.client import IncompleteRead
 from calibre.utils.localization import _  # type: ignore
 
 from .. import NovelTranslatorPlugin
+from ..lib.settings import Setting, merged
 from ..lib.utils import request
 
 from .genai import GenAI
@@ -16,11 +17,11 @@ from .languages import google
 load_translations()  # type: ignore
 
 
-# The providers that speak the OpenAI chat-completions API, as presets
-# of the one engine below: each fills in the endpoint, the key hint and
-# a default model, and says how the request differs where it does. A
-# preset is a starting point -- the endpoint and the model stay
-# editable -- and 'custom' is the blank one for any other server.
+# The providers that speak the OpenAI chat-completions API through the
+# one engine below: each fills in the endpoint, the key hint and a
+# default model, and says how the request differs where it does. The
+# endpoint and the model stay editable, and 'custom' is the blank one
+# for any other server.
 #
 #   endpoint       the chat-completions URL
 #   key            hint shown in the API key field; '' when the server
@@ -93,11 +94,10 @@ OPENAI_PROVIDERS = {
 class ChatgptTranslate(GenAI):
     """Any server that speaks the OpenAI chat-completions API.
 
-    Which one is a preset in ``OPENAI_PROVIDERS``, chosen in the setting
-    dialog and stored as ``provider`` in the engine preferences; the
-    endpoint and the model it fills in can be overridden there like
-    before. OpenRouter inherits the request and reply handling from
-    here and carries no presets, being one provider.
+    Which one is named by ``provider`` in the configuration, a key of
+    ``OPENAI_PROVIDERS`` that fills in the endpoint and the model where
+    the configuration says nothing. OpenRouter inherits the request and
+    reply handling from here and has no ``providers``, being one.
     """
     name = 'OpenAI'
     alias = 'OpenAI-compatible'
@@ -106,24 +106,9 @@ class ChatgptTranslate(GenAI):
     # https://help.openai.com/en/collections/3808446-api-error-codes-explained
     api_key_errors = ['401', 'unauthorized', 'quota']
 
-    using_tip = _(
-        'Pick the provider and the endpoint, the key hint and a default '
-        'model follow; any other server that speaks the OpenAI chat API '
-        'works through "Custom endpoint". Ollama and LM Studio run on '
-        'this machine and take no key.')
-
     providers: dict = OPENAI_PROVIDERS
     provider = 'openai'
-    # The preferences each provider keeps for itself: the others' sit
-    # under ``providers`` in the engine preferences, keyed by provider.
-    per_provider_keys = (
-        'api_keys', 'endpoint', 'model', 'model_max_output_tokens',
-        'model_supported_parameters')
 
-    concurrency_limit = 1
-    # One request at a time, so there is nothing to space out; a
-    # provider that rate-limits answers with a retry the loop handles.
-    request_interval = 0.0
     request_timeout = 60.0
 
     structured_output_mode = 'schema'
@@ -139,7 +124,6 @@ class ChatgptTranslate(GenAI):
         'it seems unimportant. RESPOND ONLY with the translation text, no '
         'formatting, no explanations, no additional commentary whatsoever. ')
 
-    samplings = ['temperature', 'top_p']
     sampling = 'temperature'
     # Low on purpose: translation wants fidelity, not variety. See the
     # OpenRouter engine for the measurements behind it. A preset may
@@ -160,53 +144,83 @@ class ChatgptTranslate(GenAI):
                          'high']
     reasoning_effort = 'default'
 
+    settings = merged(
+        GenAI.settings,
+        Setting(
+            'endpoint', None, 'line', label=_('Endpoint'),
+            tooltip=_(
+                'The address of the chat-completions API. The API keys '
+                'below belong to its server: on another server, other '
+                'keys.')),
+        Setting(
+            'sampling', None, 'choice', row=_('Sampling'),
+            choices=(('temperature', _('send temperature')),
+                     ('top_p', _('send top_p'))),
+            tooltip=_(
+                'Which of the two goes with the request: providers ask '
+                'for one or the other, not both.')),
+        Setting(
+            'temperature', None, 'float', row=_('Sampling'),
+            title='temperature', maximum=2, step=0.1,
+            tooltip=_(
+                'How freely the model picks its words. Low on purpose: '
+                'translation wants fidelity, not variety, and a low value '
+                'keeps names and terms steady over a book. Raise it if '
+                'the prose comes out flat.')),
+        Setting(
+            'reasoning_effort', None, 'choice', label=_('Reasoning'),
+            choices=lambda: tuple(
+                (effort, _('Default') if effort == 'default' else effort)
+                for effort in ChatgptTranslate.reasoning_efforts),
+            tooltip=_(
+                'Chain-of-thought budget, sent as "reasoning_effort".\n\n'
+                '- Default: omit the field, which is what plain OpenAI models '
+                'and older gateways expect.\n'
+                '- none: suppress the reasoning tokens some servers emit '
+                'before every answer (Ollama 0.31+ with Gemma 4 spends '
+                'thousands of silent tokens that make requests look stalled).\n'
+                '- minimal/low/medium/high: spend reasoning tokens on purpose. '
+                'Models without reasoning support ignore the field.')),
+    )
+
     models: list[str] = []
     # TODO: Handle the default model more appropriately.
     model: str | None = 'gpt-4o'
 
     def __init__(self):
         super().__init__()
-        preset = self.preset_for(self.config) or {}
+        spec = self.provider_spec(self.config)
         self.provider = self.config.get('provider', self.provider)
-        self.auth = preset.get('auth', 'bearer')
-        self.model_in_body = preset.get('model_in_body', True)
-        self.endpoint = self.config.get('endpoint') \
-            or preset.get('endpoint') or self.endpoint
-        self.prompt = self.config.get('prompt', self.prompt)
-        self.sampling = self.config.get('sampling', self.sampling)
-        self.temperature = self.config.get(
-            'temperature', preset.get('temperature', self.temperature))
-        self.top_p = self.config.get('top_p', self.top_p)
-        self.stream = self.config.get('stream', self.stream)
+        self.auth = spec.get('auth', 'bearer')
+        self.model_in_body = spec.get('model_in_body', True)
         self.model = self.config.get('model') \
-            or preset.get('model', self.model)
-        self.reasoning_effort = self.config.get(
-            'reasoning_effort', self.reasoning_effort)
+            or self.default_for('model', self.config)
 
     @classmethod
-    def preset_for(cls, config=None):
-        """The provider preset ``config`` names, or the default one.
-
-        None on an engine that carries no presets (OpenRouter).
-        """
-        if not cls.providers:
-            return None
+    def provider_spec(cls, config=None):
+        """What ``OPENAI_PROVIDERS`` says about the provider ``config``
+        names, or the default one; empty on an engine that is one
+        provider (OpenRouter)."""
         config = cls.config if config is None else config
-        key = config.get('provider') or cls.provider
-        return cls.providers.get(key) or cls.providers[cls.provider]
+        key = config.get('provider')
+        return cls.providers.get(
+            key if key in cls.providers else cls.provider) or {}
+
+    @classmethod
+    def default_for(cls, key, config=None):
+        value = cls.provider_spec(config).get(key)
+        return super().default_for(key, config) if value is None else value
 
     @classmethod
     def needs_api_key(cls, config=None):
         """Whether the provider takes a key at all: local servers do not."""
-        preset = cls.preset_for(config)
-        return cls.need_api_key if preset is None \
-            else preset.get('key') is not None
+        spec = cls.provider_spec(config)
+        return spec['key'] is not None if 'key' in spec \
+            else cls.need_api_key
 
     @classmethod
     def key_hint(cls, config=None):
-        preset = cls.preset_for(config)
-        return cls.api_key_hint if not (preset and preset.get('key')) \
-            else preset['key']
+        return cls.provider_spec(config).get('key') or cls.api_key_hint
 
     def get_api_key(self):
         if not self.needs_api_key():
@@ -230,8 +244,7 @@ class ChatgptTranslate(GenAI):
         return model_endpoint
 
     def get_models(self):
-        preset = self.preset_for(self.config) or {}
-        if not preset.get('listing', True):
+        if not self.provider_spec(self.config).get('listing', True):
             # Azure names the deployment in the URL and lists nothing.
             return []
         response = request(

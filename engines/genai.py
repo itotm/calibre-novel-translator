@@ -1,6 +1,13 @@
 from abc import ABC, abstractmethod
 
+from calibre.utils.localization import _  # type: ignore
+
+from ..lib.settings import Setting, merged
+
 from .base import Base
+
+
+load_translations()  # type: ignore
 
 
 class GenAI(Base, ABC):
@@ -9,7 +16,6 @@ class GenAI(Base, ABC):
     prompt: str
     models: list[str]
     model: str | None
-    samplings: list
     sampling: str
     temperature: float
     top_p: float
@@ -63,6 +69,35 @@ class GenAI(Base, ABC):
     # the reply limit, and empty when nobody ever said -- in which case
     # every parameter is sent, as it always was.
     model_supported_parameters: list = []
+
+    # What a preset keeps about its model besides its name: figures the
+    # provider published, not settings.
+    model_facts = ('model_max_output_tokens', 'model_supported_parameters')
+
+    settings = merged(
+        Base.settings,
+        Setting(
+            'temperature', None, 'float', row=_('Sampling'),
+            title='temperature', maximum=1, step=0.1,
+            tooltip=_(
+                'How freely the model picks its words. Low on purpose: '
+                'translation wants fidelity, not variety, and a low value '
+                'keeps names and terms steady over a book. Raise it if '
+                'the prose comes out flat.')),
+        Setting(
+            'top_p', None, 'float', row=_('Sampling'), title='top_p',
+            maximum=1, step=0.1,
+            tooltip=_(
+                'Keep only the most likely words that add up to this '
+                'probability. 1 keeps them all.')),
+        Setting(
+            'stream', None, 'bool', label=_('Stream'),
+            title=_('Enable streaming response'),
+            tooltip=_(
+                'Receive the reply as it is written. On by default: a '
+                'long reply that arrives all at once runs into the '
+                'timeout.')),
+    )
 
     @classmethod
     def get_model_limits(cls, model):

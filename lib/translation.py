@@ -1,24 +1,15 @@
-from ..engines import builtin_engines, OpenRouterTranslate
 from ..engines.base import Base
 
 from .config import get_config
+from .presets import Presets
+from .settings import GENERAL_SETTINGS, PRESET_SETTINGS
 
 
-def get_engine_class(engine_name=None) -> type[Base]:
-    """The engine class the settings name, configured with its preferences.
-
-    OpenRouter stands in for a name that matches nothing: it is the
-    default engine, and the one a fresh configuration starts with.
-    """
-    config = get_config()
-    engine_name = engine_name or config.get('translate_engine')
-    engines: dict[str, type[Base]] = {
-        engine.name: engine for engine in builtin_engines
-        if engine.name is not None}
-    engine_class = engines.get(engine_name, OpenRouterTranslate)
-    engine_preferences = config.get('engine_preferences') or {}
-    engine_class.set_config(engine_preferences.get(engine_class.name) or {})
-    return engine_class
+def get_engine_class(preset=None) -> type[Base]:
+    """The engine class of ``preset``, configured as the preset says; of
+    the preset last used when none is given."""
+    presets = Presets()
+    return presets.engine_class(preset or presets.current)
 
 
 def get_translator(engine_class=None) -> Base:
@@ -35,3 +26,17 @@ def get_translator(engine_class=None) -> Base:
             host, port = proxy_setting.get(proxy_type) or ['', '']
             translator.set_proxy(proxy_type, host, port)
     return translator
+
+
+def get_novel_config(preset=None) -> dict:
+    """The settings a run uses: those of the book and of taste, which hold
+    for every translation, and those of ``preset`` (the one last used
+    when none is given). A run reads the defaults of what is missing
+    itself (``NovelTranslator._cfg``)."""
+    config = get_config()
+    values = {setting.key: config.get(setting.key)
+              for setting in GENERAL_SETTINGS}
+    preset = preset or Presets(config).current
+    values.update({setting.key: preset.settings.get(
+        setting.key, setting.default) for setting in PRESET_SETTINGS})
+    return values

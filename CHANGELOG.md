@@ -1,5 +1,65 @@
 # Changelog
 
+## v1.4.0
+
+**Presets: a complete configuration for each model, saved by name**
+
+* A preset holds everything that depends on the model and on the server
+  behind it: the engine or provider, the endpoint, the model, the
+  sampling, the timeout, and the settings of the pipeline that used to be
+  one set for every model: the size of the chunks, how many are in
+  flight, the room for summary and glossary, retries, the author brief,
+  the prompt. Presets are created, duplicated, renamed and deleted in the
+  new *Presets* tab, and changing one changes nothing in the others.
+* *New* starts a preset from an engine, from a provider of the
+  OpenAI-compatible one, or from a kind of model that needs settings of
+  its own: the first is Tencent's Hy-MT behind a llama.cpp server, one
+  chunk at a time and everything sized for 8192 tokens of context. Those
+  figures are the settings of the new preset, to be read and changed.
+* A new translation picks its preset in the dialog that starts it; the
+  model can still be changed there for that book alone.
+* A translation remembers its preset and follows it: a correction to the
+  preset holds from the next start or resume, while the engine, the model
+  and the service tier of the translation stay what they were. The log of
+  a run names the preset. If the preset is deleted, the translation goes
+  on with it as it was at its last run.
+* API keys belong to a server and are shared by the presets on it. When
+  the endpoint of a preset moves to another server, the keys of the old
+  one are not sent there.
+* The languages, the detection of chapters, the dialogue and what a book
+  carries along do not depend on the model: they are in the new
+  *Translation* tab and hold for every preset.
+* The settings are converted the first time they are read: each engine
+  and provider that was set up becomes a preset with the pipeline
+  settings as they were. The old file is kept next to the new one, as
+  `novel_translator.before-1.4.json`. Translations already started find
+  the preset of their engine, provider and model.
+
+**The settings window**
+
+* One *Save* for the whole window. Changing tab used to throw away what
+  had been typed in the one before while still showing it, and a save
+  there wrote the old values. Closing with changes not saved asks.
+* The rules under *Ignore Element* are shown again: the field came up
+  empty, and the next save deleted the rules.
+* The default of each setting is in its tooltip, parameters seldom used
+  are out of sight until asked for or changed, and a JSON field that does
+  not parse is refused instead of silently ignored.
+* Claude's longest reply and the longest summary kept had no field; they
+  have one.
+* Gone, because nothing read them: the interval between requests, the
+  number of errors before giving up, *Show translation* in the job log.
+
+**Under the hood**
+
+* A setting is declared once, with its default, its range and its text,
+  in `lib/settings.py` or on its engine; the window, the defaults and the
+  values a run uses are read off the declaration.
+* Reading a book leaves calibre's EPUB output as it found it. The plugin
+  used to leave its own version in place of it until calibre was closed.
+* The tests run on a configuration and a cache of their own, and take a
+  small book from the dialog to the finished EPUB.
+
 ## v1.3.5
 
 **Forms of address settled pair by pair, as the characters meet**

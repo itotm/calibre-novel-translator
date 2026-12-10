@@ -5,6 +5,7 @@ from mechanize import HTTPError
 
 from calibre.utils.localization import _, lang_as_iso639_1  # type: ignore
 
+from ..lib.settings import Setting
 from ..lib.utils import log, traceback_error, request, socks_proxy
 from ..lib.exception import UnexpectedResult
 
@@ -33,11 +34,31 @@ class Base:
     placeholder = ('{{{{id_{}}}}}', r'({{\s*)+id\s*_\s*{}\s*(\s*}})+')
     using_tip = None
 
-    concurrency_limit: int = 0
-    request_interval: float = 0.0
     request_attempt: int = 3
     request_timeout: float = 10.0
-    max_error_count: int = 10
+
+    # What the user can set on the engine, one Setting each (see
+    # ``lib.settings``). The default is the class attribute of the same
+    # name, so a subclass changes a default by assigning it; the value a
+    # preset holds is read in ``__init__`` into the attribute of the
+    # instance. An engine adds to what it inherits with ``merged``.
+    settings: tuple[Setting, ...] = (
+        Setting(
+            'request_timeout', None, 'float', row=_('Request'),
+            title=_('timeout'), suffix=_(' s'), minimum=0, step=10,
+            tooltip=_(
+                'How long the server may stay silent before the request is '
+                'given up, in seconds. A local model reads the whole '
+                'prompt before its first word: give it an hour rather '
+                'than a minute.')),
+        Setting(
+            'request_attempt', None, 'int', row=_('Request'),
+            title=_('attempts'), minimum=1, maximum=100,
+            tooltip=_(
+                'How many times a request that fails is sent before the '
+                'run stops. A rate limit is waited out apart from '
+                'these.')),
+    )
 
     def __init__(self):
         self.source_lang: str
@@ -53,21 +74,16 @@ class Base:
         self.bad_api_keys = []
         self.api_key = self.get_api_key()
 
-        concurrency_limit = self.config.get('concurrency_limit')
-        if concurrency_limit is not None:
-            self.concurrency_limit = int(concurrency_limit)
-        request_interval = self.config.get('request_interval')
-        if request_interval is not None:
-            self.request_interval = request_interval
-        request_attempt = self.config.get('request_attempt')
-        if request_attempt is not None:
-            self.request_attempt = int(request_attempt)
-        request_timeout = self.config.get('request_timeout')
-        if request_timeout is not None:
-            self.request_timeout = request_timeout
-        max_error_count = self.config.get('max_error_count')
-        if max_error_count is not None:
-            self.max_error_count = max_error_count
+        for setting in self.settings:
+            setattr(self, setting.key, setting.clean(
+                self.config.get(setting.key),
+                self.default_for(setting.key, self.config)))
+
+    @classmethod
+    def default_for(cls, key, config=None):
+        """The value of a setting nobody chose, for the engine as
+        ``config`` sets it up."""
+        return getattr(cls, key, None)
 
     @classmethod
     def load_lang_codes(cls, codes):
@@ -153,18 +169,6 @@ class Base:
         if not uri.startswith('http'):
             uri = f'http://{uri}'
         return uri
-
-    def set_concurrency_limit(self, limit):
-        self.concurrency_limit = limit
-
-    def set_request_attempt(self, limit):
-        self.request_attempt = limit
-
-    def set_request_interval(self, seconds):
-        self.request_interval = seconds
-
-    def set_request_timeout(self, seconds):
-        self.request_timeout = seconds
 
     def _get_source_code(self):
         return self.get_source_code(self.source_lang)

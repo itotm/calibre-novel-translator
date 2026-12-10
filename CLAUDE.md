@@ -26,13 +26,22 @@ and remove the previous zip from the parent directory.
 
 ## Rules of the code
 
-- Everything configurable, with a default that needs no configuration:
-  a new behaviour exists in `lib/config.py` (defaults),
-  `lib/conversion.py` (`get_novel_config`), a property on
-  `NovelTranslator` in `lib/novel.py`, a widget in `setting.py` (load and
-  persist, with a tooltip saying why the default is what it is) and the
-  defaults copy in `tests/lib/test_config.py`. Engine-level knobs are a
-  class attribute listed in the engine's `preference_keys`.
+- Everything configurable, with a default that needs no configuration. A
+  setting is declared once, as a `Setting` in `lib/settings.py` with a
+  tooltip saying why the default is what it is: in a preset section when
+  its right value depends on the model or its server, in a general one
+  when it depends on the book or on taste. The widget, the storage and the
+  default all come from there; `lib/novel.py` reads it through
+  `NovelTranslator._cfg`. An engine's knob is a class attribute (its
+  default) plus a `Setting` in the engine's `settings`.
+- A preset (`lib/presets.py`) is complete and independent: no inheritance
+  between presets, no ceiling applied behind the user's back. A model that
+  needs figures of its own is a `StartingPoint`, whose figures become
+  ordinary settings of the preset made from it. Only what differs from the
+  default is stored. API keys are stored per server, never in a preset.
+- `get_config()` converts a file written by an older version
+  (`lib/upgrade.py`). Deleting a key from calibre's `JSONConfig` writes
+  the file at once: the settings window works on a copy.
 - Chapters are translated one after the other, always: each depends on
   the summary and glossary of the one before, and the summary/glossary
   calls are never concurrent. Chunks inside a chapter may be in flight
@@ -46,12 +55,13 @@ and remove the previous zip from the parent directory.
 - A book has any number of translations, each a cache of its own whose
   id is unique to it (`lib/book_translations.py`): the cache records the
   book, the engine, the model and the service tier, and those, not the
-  settings, are what a run of that translation uses. Nothing may work a
+  preset's, are what a run of that translation uses. Everything else comes
+  from the preset it records, read again at every run. Nothing may work a
   cache id out from the book again, except to recognise a cache written
   before 1.3.
 - OpenRouter is the primary engine: the default, listed first, the one new
   features are designed against. Other OpenAI-compatible providers are
-  presets of the OpenAI-compatible engine, not engine classes.
+  entries of `OPENAI_PROVIDERS`, not engine classes.
 - Text sent to the model is wrapped in `model_text()`, user-facing text in
   `_()`.
 
@@ -59,5 +69,8 @@ and remove the previous zip from the parent directory.
 
 `tests/run_tests.sh` runs the suite with the flatpak calibre; a file name
 and a method pattern narrow it (`tests/run_tests.sh test_novel.py chunk`).
+The tests have a configuration and a cache directory of their own;
+`tests/test_windows.py` drives the windows offscreen and takes a small
+book from the dialog to the EPUB.
 `tests/run_tests.sh --live` also sends five paragraphs to the engine
 configured in calibre, with the user's key: only on request.

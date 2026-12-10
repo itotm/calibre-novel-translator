@@ -1188,6 +1188,14 @@ class TestNovelTranslator(unittest.TestCase):
         translator.set_progress(Mock())
         return translator
 
+    def test_a_setting_that_makes_no_sense_is_the_default(self):
+        translator = self._make_translator(FakeEngine(), {
+            'novel_chunk_tokens': 'many', 'novel_author_style': 'auto',
+            'novel_parallel_chunks': None})
+        self.assertEqual(16000, translator.chunk_tokens)
+        self.assertEqual('model', translator.author_style_setting)
+        self.assertEqual(1, translator.parallel_chunks)
+
     def test_run_translates_all_chapters(self):
         def side_effect(text, prompt):
             if _is_translation_call(prompt):
@@ -2257,7 +2265,6 @@ class TestStructuredEnginePayloads(unittest.TestCase):
         engine.model = 'gpt-x'
         engine.prompt = 'You translate.'
         engine.stream = True
-        engine.samplings = ['temperature']
         engine.sampling = 'temperature'
         engine.temperature = 0.5
         engine.top_p = 1.0
@@ -2291,7 +2298,6 @@ class TestStructuredEnginePayloads(unittest.TestCase):
         engine.model = 'gpt-x'
         engine.prompt = 'You translate.'
         engine.stream = False
-        engine.samplings = ['temperature']
         engine.sampling = 'temperature'
         engine.temperature = 0.5
         engine.top_p = 1.0
@@ -2311,7 +2317,6 @@ class TestStructuredEnginePayloads(unittest.TestCase):
         engine.model = 'gpt-x'
         engine.prompt = 'You translate.'
         engine.stream = False
-        engine.samplings = ['temperature']
         engine.sampling = 'temperature'
         engine.temperature = 0.5
         engine.top_p = 1.0

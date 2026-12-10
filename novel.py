@@ -6,10 +6,10 @@ shows chapter-level progress plus tabs for the running summaries, the
 dynamic glossary, the forms of address, the author brief and the log.
 
 """
+import json
 import time
 import traceback
 from html import escape
-from types import MethodType
 
 from qt.core import (  # type: ignore
     Qt, QObject, QDialog, QWidget, QVBoxLayout, QHBoxLayout,
@@ -18,40 +18,36 @@ from qt.core import (  # type: ignore
     QProgressBar, pyqtSignal, pyqtSlot, QPixmap, QListWidget,
     QListWidgetItem, QTabWidget, QTableWidget, QTableWidgetItem,
     QHeaderView, QStackedWidget, QComboBox, QMessageBox,
-    QSizePolicy, QColor, QBrush, QAbstractItemView, QCompleter, QTimer,
+    QColor, QBrush, QAbstractItemView, QTimer,
     QApplication, QPalette)
 from calibre.constants import __version__  # type: ignore
-from calibre.gui2 import I, error_dialog  # type: ignore
+from calibre.gui2 import I  # type: ignore
 from calibre.utils.localization import _  # type: ignore
-from calibre.ebooks.conversion.plumber import (  # type: ignore
-    Plumber, CompositeProgressReporter)
-from calibre.ptempfile import PersistentTemporaryFile  # type: ignore
 
 from . import NovelTranslatorPlugin
-from .lib.utils import log, sep, uid, traceback_error
+from .lib.utils import log
 from .lib.config import get_config
 from .lib.cache import get_cache
-from .lib.element import (
-    get_element_handler, get_page_elements, get_toc_elements,
-    get_metadata_elements)
-from .lib.translation import get_engine_class, get_translator
-from .lib.exception import TranslationCanceled, TranslationFailed
+from .lib.element import get_element_handler
+from .lib.presets import Presets, engine_named
+from .lib.translation import (
+    get_engine_class, get_novel_config, get_translator)
+from .lib.exception import TranslationCanceled
 from .lib.novel import (
-    Chapter, ChapterBuilder, ContextManager, NovelTranslator,
+    Chapter, ContextManager, NovelTranslator,
     INFO_NOVEL_CHAPTERS, INFO_NOVEL_LOG, INFO_NOVEL_STYLE,
     INFO_NOVEL_STYLE_NOTE, INFO_NOVEL_REPORT, INFO_NOVEL_ADDRESS)
-from .lib.conversion import get_novel_config
+from .lib.conversion import build_chapters, ebook_elements, read_ebook
 from .lib.book_translations import (
     INFO_MODEL, INFO_PROVIDER, INFO_SERVICE_TIER, configure_translator,
-    edited_texts, engine_class_for, engine_provider,
+    edited_texts, preset_for, record_preset,
     create_translation, delete_translation, edited_paragraphs,
     find_translations, forget_edits, model_limits, comparison_problem,
     stamp_book)
-from .engines.genai import GenAI
 from .components import (
     Footer, AlertMessage, SourceLang, TargetLang, InputFormat, OutputFormat,
-    ModelWorker, FlexWorker, Section, MessageBanner, heading, secondary,
-    with_icon, icon, tidy, POSITIVE, NEGATIVE, ACTIVE)
+    ModelPicker, FlexWorker, Section, MessageBanner, heading, secondary,
+    with_icon, icon, tidy, no_wheel, stop_thread, POSITIVE, NEGATIVE, ACTIVE)
 from .text_view import EnterFilter, TranslationText
 
 
@@ -61,6 +57,30 @@ load_translations()  # type: ignore
 # ---------------------------------------------------------------------------
 # Workers
 # ---------------------------------------------------------------------------
+
+
+def describe_chapters(chapters):
+    """What the info table of a cache says about the chapters: which
+    pages and which cached paragraphs each is made of. With these the
+    translation worker rebuilds the chapters straight from the cache
+    instead of converting the whole ebook a second time, and the Text
+    tab can tell them apart."""
+    return [{
+        'index': chapter.index,
+        'title': chapter.title,
+        'char_count': chapter.char_count,
+        'paragraphs': len(chapter.paragraphs),
+        'page_ids': list(chapter.page_ids),
+        'paragraph_ids': [p.id for p in chapter.paragraphs],
+    } for chapter in chapters]
+
+
+def stored_chapters(cache):
+    """What :func:`describe_chapters` wrote, or an empty list."""
+    try:
+        return json.loads(cache.get_info(INFO_NOVEL_CHAPTERS) or '[]')
+    except (ValueError, TypeError):
+        return []
 
 
 class NovelPreparationWorker(QObject):
@@ -119,7 +139,6 @@ class NovelPreparationWorker(QObject):
         cache.set_info('plugin_version', NovelTranslatorPlugin.__version__)
         cache.set_info('calibre_version', __version__)
 
-        chapters_meta = []
         # A cache without its chapter list is one a previous preparation
         # left half-written (the paragraphs are saved, then the chapters
         # are worked out); reading it as "no chapters" locked the book
@@ -127,90 +146,23 @@ class NovelPreparationWorker(QObject):
         if cache.is_fresh() or not cache.is_persistence() \
                 or not cache.get_info(INFO_NOVEL_CHAPTERS):
             self.progress_message.emit(_('Extracting ebook content...'))
-            # Convert through Plumber and keep the element handler around
-            # so its prepare_original can fill the cache.
             element_handler = get_element_handler(
                 self.engine_class.placeholder, self.engine_class.separator,
                 self.ebook.target_direction)
             element_handler.set_translation_lang(
                 self.engine_class.get_iso639_target_code(
                     self.ebook.target_lang))
-            output_path = PersistentTemporaryFile(suffix='.epub').name
-            oeb_holder = {}
-            plumber = Plumber(input_path, output_path, log=log)
-
-            def convert(pself, oeb, output_path, input_plugin, opts, plog):
-                oeb_holder['oeb'] = oeb
-                elements = []
-                elements.extend(get_metadata_elements(oeb.metadata))
-                elements.extend(get_toc_elements(oeb.toc.nodes, []))
-                elements.extend(get_page_elements(oeb.manifest.items))
-                original_group = element_handler.prepare_original(elements)
-                cache.save(original_group)
-                # Trigger the abort so plumber does not proceed to output.
-                from .lib.exception import ConversionAbort
-                raise ConversionAbort()
-
-            plumber.output_plugin.convert = MethodType(
-                convert, plumber.output_plugin)
-            try:
-                plumber.run()
-            except Exception as e:
-                from .lib.exception import ConversionAbort
-                if not isinstance(e, ConversionAbort):
-                    raise
-
-            oeb = oeb_holder.get('oeb')
-            if oeb is None:
-                raise RuntimeError(_(
-                    'Failed to load ebook: OEB not available.'))
+            oeb = read_ebook(input_path, lambda oeb: cache.save(
+                element_handler.prepare_original(ebook_elements(oeb))))
 
             self.progress_message.emit(_('Building chapters...'))
-            paragraphs = cache.all_paragraphs()
-            import re as _re
-            from .lib.utils import sorted_mixed_keys
-            page_pat = _re.compile(r'\.(xhtml|html|htm|xml|xht)$')
-            xhtml_items = [it for it in oeb.manifest.items
-                           if page_pat.search(it.href or '')]
-            xhtml_items.sort(key=lambda it: sorted_mixed_keys(it.href or ''))
-            page_ids = [it.id for it in xhtml_items]
-            source = get_config().get(
-                'novel_chapter_source', 'toc_level_1') or 'toc_level_1'
-            front_matter_min = int(
-                get_config().get('novel_front_matter_min_chars', 100) or 0)
-            builder = ChapterBuilder(
-                page_ids, oeb.toc.nodes,
-                list(oeb.manifest.items), paragraphs,
-                source=source,
-                front_matter_min_chars=front_matter_min)
-            chapters = builder.build()
-            for ch in chapters:
-                chapters_meta.append({
-                    'index': ch.index,
-                    'title': ch.title,
-                    'char_count': ch.char_count,
-                    'paragraphs': len(ch.paragraphs),
-                    # Which pages and which cached paragraphs the chapter
-                    # is made of. With these the translation worker
-                    # rebuilds the chapters straight from the cache
-                    # instead of converting the whole ebook a second
-                    # time. See NovelTranslationWorker._chapters_from_meta.
-                    'page_ids': list(ch.page_ids),
-                    'paragraph_ids': [p.id for p in ch.paragraphs],
-                })
-            # Persist chapter metadata so subsequent openings can reuse it
-            # without re-running Plumber.
-            import json as _json
-            cache.set_info(INFO_NOVEL_CHAPTERS, _json.dumps(chapters_meta))
+            chapters, _aux = build_chapters(oeb, cache.all_paragraphs())
+            chapters_meta = describe_chapters(chapters)
+            cache.set_info(INFO_NOVEL_CHAPTERS, json.dumps(chapters_meta))
         else:
             self.progress_detail.emit(_(
                 'Loading data from cache and preparing user interface...'))
-            import json as _json
-            raw = cache.get_info(INFO_NOVEL_CHAPTERS)
-            try:
-                chapters_meta = _json.loads(raw) if raw else []
-            except (ValueError, TypeError):
-                chapters_meta = []
+            chapters_meta = stored_chapters(cache)
 
         cache.close()
         self.finished.emit(cache_id, chapters_meta)
@@ -228,14 +180,15 @@ class NovelTranslationWorker(QObject):
     report = pyqtSignal(str)                   # the report, rewritten
     finished = pyqtSignal(bool, str)           # success, message
 
-    def __init__(self, engine_class, ebook, cache_id, retranslate=False):
+    def __init__(self, preset, ebook, cache_id, retranslate=False):
         """
+        :preset: the preset the translation runs on, as it is now.
         :retranslate: send every paragraph to the model again instead of
             keeping the translations the cache holds. What "Re-run all"
             asks for once a book is done.
         """
         QObject.__init__(self)
-        self.engine_class = engine_class
+        self.preset = preset
         self.ebook = ebook
         self.cache_id = cache_id
         self.retranslate = retranslate
@@ -303,68 +256,32 @@ class NovelTranslationWorker(QObject):
         """Rebuild the chapters by converting the ebook again.
 
         The fallback for caches whose metadata predates
-        :meth:`_chapters_from_meta`. It repeats exactly what the
-        preparation worker does, Plumber run included.
+        :meth:`_chapters_from_meta`.
         """
-        input_path = self.ebook.get_input_path()
-        plumber = Plumber(input_path, PersistentTemporaryFile(
-            suffix='.epub').name, log=log)
-        oeb_holder = {}
-
-        def convert(pself, oeb, output_path, input_plugin, opts, plog):
-            oeb_holder['oeb'] = oeb
-            from .lib.exception import ConversionAbort
-            raise ConversionAbort()
-
-        from .lib.exception import ConversionAbort
-        plumber.output_plugin.convert = MethodType(
-            convert, plumber.output_plugin)
-        try:
-            plumber.run()
-        except ConversionAbort:
-            pass
-        oeb = oeb_holder.get('oeb')
-        paragraphs = cache.all_paragraphs()
-
-        import re as _re
-        from .lib.utils import sorted_mixed_keys
-        page_pat = _re.compile(r'\.(xhtml|html|htm|xml|xht)$')
-        xhtml_items = [it for it in oeb.manifest.items
-                       if page_pat.search(it.href or '')]
-        xhtml_items.sort(key=lambda it: sorted_mixed_keys(it.href or ''))
-        page_ids = [it.id for it in xhtml_items]
-        source = get_config().get(
-            'novel_chapter_source', 'toc_level_1') or 'toc_level_1'
-        front_matter_min = int(
-            get_config().get('novel_front_matter_min_chars', 100) or 0)
-        builder = ChapterBuilder(
-            page_ids, oeb.toc.nodes, list(oeb.manifest.items),
-            paragraphs, source=source,
-            front_matter_min_chars=front_matter_min)
-        chapters = builder.build()
-        return chapters, builder.auxiliary_paragraphs()
+        return build_chapters(
+            read_ebook(self.ebook.get_input_path()), cache.all_paragraphs())
 
     def _do_run(self):
         cache = get_cache(self.cache_id)
-        translator = get_translator(self.engine_class)
+        translator = get_translator(get_engine_class(self.preset))
         translator.set_source_lang(self.ebook.source_lang)
         translator.set_target_lang(self.ebook.target_lang)
         # The model and the tier are the translation's, not the
-        # settings': a book can be translated by several models.
+        # preset's: a book can be translated by several models.
         info = cache.all_info()
         configure_translator(translator, info)
         model = getattr(translator, 'model', None)
         # Written before 1.3, which did not record them: from now on the
         # list of translations can say what this one runs on, and it
-        # keeps running on it whatever the settings say.
+        # keeps running on it whatever the preset says.
         if model and not info.get(INFO_MODEL):
             cache.set_info(INFO_MODEL, model)
         tier = getattr(translator, 'service_tier', None)
         if tier and not info.get(INFO_SERVICE_TIER):
             cache.set_info(INFO_SERVICE_TIER, tier)
-        provider = engine_provider(self.engine_class)
-        if provider and not info.get(INFO_PROVIDER):
-            cache.set_info(INFO_PROVIDER, provider)
+        if self.preset.provider and not info.get(INFO_PROVIDER):
+            cache.set_info(INFO_PROVIDER, self.preset.provider)
+        record_preset(cache, self.preset)
         # The corrections a new translation of every paragraph replaces
         # are forgotten when it is over, and only those it did replace:
         # a run that stops half way leaves the others marked.
@@ -372,39 +289,25 @@ class NovelTranslationWorker(QObject):
         self.translator = translator
 
         # Rebuild the chapters the preparation worker had already built.
-        import json as _json
-        raw = cache.get_info(INFO_NOVEL_CHAPTERS)
-        try:
-            chapters_meta = _json.loads(raw) if raw else []
-        except (ValueError, TypeError):
-            chapters_meta = []
-
-        rebuilt = self._chapters_from_meta(cache, chapters_meta)
+        rebuilt = self._chapters_from_meta(cache, stored_chapters(cache))
         if rebuilt is None:
             self.logging.emit(_(
                 'Chapter metadata was written by an older version: '
                 'reading the ebook again to rebuild the chapters.'), False)
             rebuilt = self._chapters_from_ebook(cache)
             # Written down the way preparation writes it now, so the
-            # next start does not convert the book again and the Text
-            # tab can tell the chapters apart.
-            cache.set_info(INFO_NOVEL_CHAPTERS, _json.dumps([{
-                'index': ch.index,
-                'title': ch.title,
-                'char_count': ch.char_count,
-                'paragraphs': len(ch.paragraphs),
-                'page_ids': list(ch.page_ids),
-                'paragraph_ids': [p.id for p in ch.paragraphs],
-            } for ch in rebuilt[0]]))
+            # next start does not convert the book again.
+            cache.set_info(INFO_NOVEL_CHAPTERS, json.dumps(
+                describe_chapters(rebuilt[0])))
         chapters, aux_paragraphs = rebuilt
 
+        novel_config = get_novel_config(self.preset)
         ctx = ContextManager(
             cache,
             glossary_max_entries=int(
-                get_config().get('novel_glossary_max_entries', 500) or 0),
+                novel_config['novel_glossary_max_entries'] or 0),
         ).load()
 
-        novel_config = get_novel_config()
         # Not part of the settings: these two describe the book being
         # translated, not the way the pipeline works.
         novel_config.update({
@@ -440,8 +343,11 @@ class NovelTranslationWorker(QObject):
             self.chapter_done.emit(
                 chapter.index, summary, delta or [], ctx.get_address())
             store_log()
-        logging(_('Engine: {engine}, model: {model}{tier}.').format(
-            engine=translator.name, model=model or _('(none)'),
+        logging(_(
+            'Preset: {preset}. Engine: {engine}, model: {model}{tier}.')
+            .format(
+            preset=self.preset.name, engine=self.preset.engine_label,
+            model=model or _('(none)'),
             tier=_(', service tier: {}').format(tier)
             if tier and tier != 'default' else ''))
         translator_novel.set_logging(logging)
@@ -473,7 +379,7 @@ def apply_translation(ebook, translation, source_lang=None):
     be opened, or None.
 
     :source_lang: for a translation written before 1.3, which did not
-        record it; the engine's setting, or auto-detection, otherwise.
+        record it; the one in the settings, or auto-detection, otherwise.
     """
     fmt = translation.input_format
     if fmt not in ebook.files:
@@ -481,11 +387,11 @@ def apply_translation(ebook, translation, source_lang=None):
             'This translation was made from the {} file of the book, '
             'which is no longer in the library.').format(
                 (fmt or '?').upper())
-    engine_class = get_engine_class(translation.engine_name)
+    engine_class = engine_named(translation.engine_name)
     ebook.set_input_format(fmt)
     ebook.set_source_lang(
         translation.source_lang or source_lang
-        or engine_class.config.get('source_lang') or _('Auto detect'))
+        or get_config().get('source_lang') or _('Auto detect'))
     if translation.encoding:
         ebook.set_encoding(translation.encoding)
     ebook.set_target_lang(translation.target_lang)
@@ -503,15 +409,15 @@ class BookTranslations(QDialog):
 
     A book can be translated several times -- by another model, into
     another language, at another service tier -- and each translation
-    is a cache of its own. Everything else about a new translation is
-    what the settings say: the model is the one thing worth choosing
-    per translation, and the tier goes with it.
+    is a cache of its own. A new translation runs on a preset, the one
+    used last to begin with; its model and its tier can be changed for
+    this book alone.
     """
 
     open_translation = pyqtSignal(object, str)   # ebook, cache id
     compare_translations = pyqtSignal(list)      # cache ids
 
-    COLUMNS = ('model', 'tier', 'engine', 'language', 'progress', 'edited',
+    COLUMNS = ('model', 'tier', 'preset', 'language', 'progress', 'edited',
                'modified')
 
     def __init__(self, parent, ebook, library_id=None, is_open=None):
@@ -524,23 +430,19 @@ class BookTranslations(QDialog):
         self.library_id = library_id
         self.is_open = is_open or (lambda cache_id: False)
         self.alert = AlertMessage(self)
-        self.engine_class = get_engine_class()
-        self.configured_model = self._configured_model()
+        self.presets = Presets()
+        self.preset = self.presets.current
+        self.engine_class = self.presets.engine_class(self.preset)
         self.translations = []
 
-        self.model_thread = QThread()
-        self.model_worker = ModelWorker()
-        self.model_worker.moveToThread(self.model_thread)
-        self.model_thread.finished.connect(self.model_worker.deleteLater)
-        self.model_thread.start()
-        self.model_worker.finished.connect(self._fill_models)
-        self.model_worker.success.connect(self._models_fetched)
-        # Whether the model chosen has flex, asked on the same thread a
+        self.flex_thread = QThread()
+        # Whether the model chosen has flex, asked off the main thread a
         # moment after the choice settles: the field changes with every
         # key typed into it.
         self.flex_worker = FlexWorker()
-        self.flex_worker.moveToThread(self.model_thread)
-        self.model_thread.finished.connect(self.flex_worker.deleteLater)
+        self.flex_worker.moveToThread(self.flex_thread)
+        self.flex_thread.finished.connect(self.flex_worker.deleteLater)
+        self.flex_thread.start()
         self.flex_worker.checked.connect(self._flex_checked)
         self.flex_timer = QTimer(self)
         self.flex_timer.setSingleShot(True)
@@ -554,24 +456,7 @@ class BookTranslations(QDialog):
         layout.addWidget(self._layout_new())
         tidy(self)
         self.refresh()
-        self._fill_models()
-        if not self.engine_class.models and self._has_api_key():
-            self._fetch_models()
-
-    def _configured_model(self):
-        try:
-            return getattr(get_translator(self.engine_class), 'model', '') \
-                or ''
-        except Exception:
-            return self.engine_class.config.get('model') \
-                or getattr(self.engine_class, 'model', '') or ''
-
-    def _has_api_key(self):
-        needs = getattr(self.engine_class, 'needs_api_key', None)
-        needs_key = needs() if callable(needs) \
-            else getattr(self.engine_class, 'need_api_key', True)
-        return bool(self.engine_class.config.get('api_keys')) \
-            or not needs_key
+        self._use_preset()
 
     # -- the list ----------------------------------------------------------
 
@@ -580,7 +465,7 @@ class BookTranslations(QDialog):
         layout = QVBoxLayout(group)
         self.table = QTableWidget(0, len(self.COLUMNS))
         self.table.setHorizontalHeaderLabels([
-            _('Model'), _('Service tier'), _('Engine'), _('Language'),
+            _('Model'), _('Service tier'), _('Preset'), _('Language'),
             _('Chapters'), _('Corrected'), _('Last change')])
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(
@@ -630,7 +515,8 @@ class BookTranslations(QDialog):
         for row, translation in enumerate(self.translations):
             values = (
                 translation.model_label(), translation.tier_label(),
-                translation.engine_label(), translation.target_lang,
+                translation.preset_label(self.presets),
+                translation.target_lang,
                 translation.progress_label(),
                 str(translation.edited) if translation.edited else '',
                 translation.modified)
@@ -728,19 +614,22 @@ class BookTranslations(QDialog):
     def _layout_new(self):
         group = Section(_('New translation'))
         layout = QGridLayout(group)
-        engine_class = self.engine_class
 
+        self.preset_box = no_wheel(QComboBox())
+        for preset in self.presets:
+            self.preset_box.addItem(preset.name, preset.id)
+        self.preset_box.setCurrentIndex(
+            self.preset_box.findData(self.preset.id))
+        self.preset_box.setToolTip(_(
+            'What the translation runs on: the server, the model and how '
+            'the book is cut up for it. The presets are made in the '
+            'settings, and a translation follows its own: a change made '
+            'there holds from the next start or resume.'))
+        self.preset_box.activated.connect(self._preset_chosen)
         input_format = InputFormat(self.ebook.files.keys())
         output_format = OutputFormat()
-        source_lang = SourceLang()
-        target_lang = TargetLang()
-        self.source_lang = source_lang
-        source_lang.refresh.emit(
-            engine_class.lang_codes.get('source'),
-            engine_class.config.get('source_lang'), True)
-        target_lang.refresh.emit(
-            engine_class.lang_codes.get('target'),
-            engine_class.config.get('target_lang'))
+        self.source_lang = source_lang = SourceLang()
+        self.target_lang = target_lang = TargetLang()
 
         def label(text):
             # Right-aligned against its field, as a form lays them out.
@@ -749,58 +638,30 @@ class BookTranslations(QDialog):
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             return widget
 
-        layout.addWidget(label(_('Input Format')), 0, 0)
-        layout.addWidget(input_format, 0, 1)
-        layout.addWidget(label(_('Output Format')), 0, 2)
-        layout.addWidget(output_format, 0, 3)
-        layout.addWidget(label(_('Source Language')), 1, 0)
-        layout.addWidget(source_lang, 1, 1)
-        layout.addWidget(label(_('Target Language')), 1, 2)
-        layout.addWidget(target_lang, 1, 3)
+        layout.addWidget(label(_('Preset')), 0, 0)
+        layout.addWidget(self.preset_box, 0, 1, 1, 3)
 
-        # The model: the listing the settings fetched, searchable, and
-        # open to a model it does not carry.
-        self.model_box = QComboBox()
-        self.model_box.setEditable(True)
-        self.model_box.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self.model_box.setMinimumWidth(320)
-        self.model_box.wheelEvent = lambda event: None
+        self.model_picker = ModelPicker(
+            lambda: self.presets.engine_class(self.preset))
         # Enter in the field does not press Open, the default button:
         # the dialog would open the translation selected above.
-        self.model_box.lineEdit().installEventFilter(
+        self.model_picker.box.lineEdit().installEventFilter(
             EnterFilter(None, self))
-        completer = QCompleter(self.model_box.model(), self.model_box)
-        completer.setFilterMode(Qt.MatchFlag.MatchContains)
-        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        self.model_box.setCompleter(completer)
-        self.model_box.setToolTip(_(
+        self.model_picker.box.setToolTip(_(
             'The model that translates this book, summaries, glossary and '
-            'author brief included. Everything else comes from the '
-            'settings of the engine, as they stand when the translation '
-            'runs. The model chosen there is preselected; type to search '
-            'the listing, or type a model it does not carry.'))
-        self.model_box.currentTextChanged.connect(self._model_changed)
-        self.model_fetch = with_icon(
-            QPushButton(_('Fetch models')), 'view-refresh')
-        self.model_fetch.clicked.connect(self._fetch_models)
-        model_row = QHBoxLayout()
-        model_row.addWidget(self.model_box, 1)
-        model_row.addWidget(self.model_fetch)
-        layout.addWidget(label(_('Model')), 2, 0)
-        layout.addLayout(model_row, 2, 1, 1, 3)
-
-        self.model_limits = secondary(QLabel())
-        layout.addWidget(self.model_limits, 3, 1, 1, 3)
+            'author brief included. The one of the preset is preselected; '
+            'type to search the listing, or type a model it does not '
+            'carry. A model of another size may want a preset of its '
+            'own.'))
+        self.model_picker.changed.connect(self._model_changed)
+        model_label = label(_('Model'))
+        model_label.setMinimumHeight(
+            self.model_picker.box.sizeHint().height())
+        layout.addWidget(model_label, 1, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addWidget(self.model_picker, 1, 1, 1, 3)
 
         # The tier, where the engine has one.
-        self.tier_box = QComboBox()
-        self.tier_box.wheelEvent = lambda event: None
-        tiers = getattr(engine_class, 'service_tiers', None) or []
-        for tier in tiers:
-            self.tier_box.addItem(
-                _('Default') if tier == 'default' else tier, tier)
-        if tiers:
-            self._set_tier(self._settings_tier())
+        self.tier_box = no_wheel(QComboBox())
         self.tier_box.activated.connect(self._tier_chosen)
         self.tier_box.setToolTip(_(
             'The price and speed the requests are served at. flex is '
@@ -808,26 +669,29 @@ class BookTranslations(QDialog):
             '(OpenAI, Google): with no flex capacity a request fails '
             'rather than fall back to the standard tier. priority costs '
             'more. The reply says which tier served it, and the log and '
-            'the report say it too. Preselected from the engine '
-            'settings, and flex when the model has it (unless the '
-            'settings say otherwise).'))
-        tier_label = label(_('Service tier'))
-        layout.addWidget(tier_label, 4, 0)
-        layout.addWidget(self.tier_box, 4, 1)
+            'the report say it too. Preselected from the preset, and '
+            'flex when the model has it (unless the preset says '
+            'otherwise).'))
+        self.tier_label = label(_('Service tier'))
+        layout.addWidget(self.tier_label, 2, 0)
+        layout.addWidget(self.tier_box, 2, 1)
         self.flex_note = secondary(QLabel())
-        layout.addWidget(self.flex_note, 4, 2, 1, 2)
-        tier_label.setVisible(bool(tiers))
-        self.tier_box.setVisible(bool(tiers))
-        self.flex_note.setVisible(bool(tiers))
+        layout.addWidget(self.flex_note, 2, 2, 1, 2)
 
-        engine_label = secondary(QLabel(_(
-            'Engine: {} (the one chosen in the settings)').format(
-                engine_class.alias or engine_class.name)))
+        layout.addWidget(label(_('Source Language')), 3, 0)
+        layout.addWidget(source_lang, 3, 1)
+        layout.addWidget(label(_('Target Language')), 3, 2)
+        layout.addWidget(target_lang, 3, 3)
+        layout.addWidget(label(_('Input Format')), 4, 0)
+        layout.addWidget(input_format, 4, 1)
+        layout.addWidget(label(_('Output Format')), 4, 2)
+        layout.addWidget(output_format, 4, 3)
+
         self.start_button = with_icon(
             QPushButton(_('&Start new translation')), 'forward')
         self.start_button.clicked.connect(self._start_new)
         start_row = QHBoxLayout()
-        start_row.addWidget(engine_label, 1)
+        start_row.addStretch(1)
         start_row.addWidget(self.start_button)
         layout.addLayout(start_row, 5, 0, 1, 4)
         layout.setColumnStretch(1, 1)
@@ -845,45 +709,52 @@ class BookTranslations(QDialog):
 
         def change_source_lang(lang):
             self.ebook.set_source_lang(lang)
-        change_source_lang(source_lang.currentText())
         source_lang.currentTextChanged.connect(change_source_lang)
 
         def change_target_lang(lang):
+            if not lang:
+                return  # the list is being filled
             self.ebook.set_target_lang(lang)
             self.ebook.set_lang_code(
-                engine_class.get_iso639_target_code(lang))
-        change_target_lang(target_lang.currentText())
+                self.engine_class.get_iso639_target_code(lang))
         target_lang.currentTextChanged.connect(change_target_lang)
 
         return group
 
-    def _fill_models(self):
-        current = self.model_box.currentText().strip() \
-            or self.configured_model
-        models = list(self.engine_class.models or [])
-        self.model_box.blockSignals(True)
-        self.model_box.clear()
-        self.model_box.addItems(models)
-        if current and current not in models:
-            self.model_box.insertItem(0, current)
-        self.model_box.setCurrentText(current)
-        self.model_box.blockSignals(False)
-        self.model_box.setEnabled(True)
-        self.model_fetch.setEnabled(True)
-        self.model_fetch.setText(_('Fetch models'))
-        self.model_fetch.setVisible(not models)
-        self._model_changed(current)
+    def _preset_chosen(self, index):
+        self.preset = self.presets.get(self.preset_box.itemData(index))
+        # What was picked by hand was picked for another model.
+        self.tier_touched = False
+        self._use_preset()
 
-    def _fetch_models(self):
-        if not self._has_api_key():
-            self.alert.pop(_('You need to provide an API key to proceed.'))
-            return
-        self.model_fetch.setEnabled(False)
-        self.model_fetch.setText(_('Fetching...'))
-        self.model_worker.start.emit(self.engine_class)
+    def _use_preset(self):
+        """Fill the fields that depend on the preset: what its engine
+        speaks, what its server lists, the tiers it has."""
+        self.engine_class = self.presets.engine_class(self.preset)
+        config = get_config()
+        for box, side in ((self.source_lang, 'source'),
+                          (self.target_lang, 'target')):
+            codes = self.engine_class.lang_codes[side]
+            shown = box.currentText()
+            chosen = shown if shown in codes or (
+                shown and side == 'source') else config.get('%s_lang' % side)
+            box.refresh.emit(
+                codes, chosen, *([True] if side == 'source' else []))
+        tiers = getattr(self.engine_class, 'service_tiers', None) or []
+        self.tier_box.clear()
+        for tier in tiers:
+            self.tier_box.addItem(
+                _('Default') if tier == 'default' else tier, tier)
+        if tiers:
+            self._set_tier(self._settings_tier())
+        for widget in (self.tier_label, self.tier_box, self.flex_note):
+            widget.setVisible(bool(tiers))
+        self.flex_timer.stop()
+        self._set_flex_pending(False)
+        self.model_picker.set_engine(self.engine_class, self.preset.model)
+        self.model_picker.fetch_once()
 
     def _model_changed(self, model):
-        self._show_limits(model)
         if 'flex' in (getattr(self.engine_class, 'service_tiers', None)
                       or []):
             # The tier may still change: say so, and wait for the answer
@@ -904,13 +775,13 @@ class BookTranslations(QDialog):
 
     def _set_flex_pending(self, pending):
         """A new translation waits for the answer on flex: started before
-        it, a translation took the tier of the settings, which is flex
-        for every model when the settings name it, and failed every
-        request on a model without flex."""
+        it, a translation took the tier of the preset, which is flex for
+        every model when the preset names it, and failed every request
+        on a model without flex."""
         self.start_button.setEnabled(not pending)
 
     def _check_flex(self):
-        model = self.model_box.currentText().strip()
+        model = self.model_picker.model()
         if model:
             self.flex_worker.start.emit(self.engine_class, model)
         else:
@@ -920,7 +791,7 @@ class BookTranslations(QDialog):
     def _flex_checked(self, model, found):
         """Preselect flex for a model that has it, and never for one
         that does not: flex would fail every request."""
-        if model != self.model_box.currentText().strip():
+        if model != self.model_picker.model():
             return  # the answer for a model since changed
         self._set_flex_pending(False)
         self.flex_note.setText(
@@ -943,60 +814,32 @@ class BookTranslations(QDialog):
             tier = 'default'
         self._set_tier(tier)
 
-    def _show_limits(self, model):
-        limits = model_limits(
-            self.engine_class, (model or '').strip(), self.configured_model)
-        if not limits:
-            self.model_limits.setText('')
-            self.model_limits.setVisible(False)
-            return
-        output = limits.get('max_output_tokens')
-        self.model_limits.setText(_('Longest reply: {} tokens').format(
-            '{:,}'.format(int(output)).replace(',', ' ')
-            if output else _('not stated')))
-        self.model_limits.setVisible(True)
-
     def _start_new(self):
-        model = self.model_box.currentText().strip()
+        model = self.model_picker.model()
         if not model:
             self.alert.pop(_('Choose a model.'), 'warning')
             return
         tier = self.tier_box.currentData() \
             if self.tier_box.count() else None
         cache_id = create_translation(
-            self.ebook, self.engine_class.name, model, tier,
-            model_limits(self.engine_class, model, self.configured_model),
-            self.library_id, engine_provider(self.engine_class))
+            self.ebook, self.preset, model, tier,
+            model_limits(
+                self.model_picker.engine_class, model, self.preset.model),
+            self.library_id)
+        # The next one starts from the same preset. Into the settings as
+        # they are now, not as they were when the dialog opened.
+        get_config().save(preset=self.preset.id)
         self.done(0)
         self.open_translation.emit(self.ebook, cache_id)
-
-    def _models_fetched(self, success, message):
-        if not success:
-            error_dialog(self, _("Can't fetch model list"), _(
-                "Can't fetch model list, please check and try again."),
-                message, show=True)
-
-    # Threads still fetching a listing when their dialog closed, kept
-    # here until they end: waiting for them froze calibre for as long
-    # as the request took, and a QThread let go while it runs aborts.
-    _lingering = []
 
     def done(self, result):
         self.flex_timer.stop()
         try:
-            self.model_worker.finished.disconnect(self._fill_models)
-            self.model_worker.success.disconnect(self._models_fetched)
             self.flex_worker.checked.disconnect(self._flex_checked)
         except (TypeError, RuntimeError):
             pass
-        thread = self.model_thread
-        thread.quit()
-        if not thread.wait(200):
-            lingering = type(self)._lingering
-            pair = (thread, self.model_worker, self.flex_worker)
-            lingering.append(pair)
-            thread.finished.connect(lambda: pair in lingering
-                                    and lingering.remove(pair))
+        self.model_picker.stop()
+        stop_thread(self.flex_thread, self.flex_worker)
         QDialog.done(self, result)
 
 
@@ -1045,10 +888,7 @@ class NovelTranslation(QDialog):
         self.config = get_config()
         self.cache_id = cache_id
         self.info = self._read_info()
-        # The engine the translation was made with, whatever the
-        # settings name now: its model is that engine's.
-        self.current_engine = engine_class_for(
-            get_engine_class(self.info.get('engine_name')), self.info)
+        self._read_preset()
 
         self.chapters_meta = []
         self.chapter_items = {}   # index -> QListWidgetItem
@@ -1105,18 +945,22 @@ class NovelTranslation(QDialog):
         finally:
             cache.close()
 
+    def _read_preset(self):
+        """The preset the translation runs on, as the settings have it
+        now."""
+        presets = Presets()
+        self.preset = preset_for(self.info, presets)
+        self.current_engine = presets.engine_class(self.preset)
+
     def _model_label(self):
         """The model of this translation; for one written before 1.3,
-        which did not record it, the model the settings name, which is
-        the one a run would use."""
+        which did not record it, the model of the preset, which is the
+        one a run would use."""
         model = self.info.get(INFO_MODEL)
         if model:
             return model
-        try:
-            model = getattr(get_translator(self.current_engine), 'model', '')
-        except Exception:
-            model = ''
-        return _('{} (from the settings)').format(model) if model \
+        model = self.preset.model
+        return _('{} (from the preset)').format(model) if model \
             else _('(not recorded)')
 
     def _tier_label(self):
@@ -1129,10 +973,7 @@ class NovelTranslation(QDialog):
 
     def _refresh_info_line(self):
         self.info = self._read_info()
-        provider = engine_provider(self.current_engine)
-        engine = self.current_engine.name + (
-            ' (%s)' % provider if provider else '')
-        parts = ['%s: %s' % (_('Engine'), escape(engine)),
+        parts = ['%s: %s' % (_('Preset'), escape(self.preset.name)),
                  '%s: <b>%s</b>' % (_('Model'), escape(self._model_label()))]
         tier = self._tier_label()
         if tier:
@@ -1596,12 +1437,11 @@ class NovelTranslation(QDialog):
             cache = get_cache(self.cache_id)
             should_close = True
         try:
-            import json as _json
             # --- Summaries: always from cache ---
             raw = cache.get_info('novel_summaries')
             summaries = []
             try:
-                summaries = _json.loads(raw) if raw else []
+                summaries = json.loads(raw) if raw else []
             except (ValueError, TypeError):
                 summaries = []
             self.summaries_view.clear()
@@ -1634,7 +1474,7 @@ class NovelTranslation(QDialog):
             if not self._ui_glossary:
                 raw = cache.get_info('novel_glossary')
                 try:
-                    self._ui_glossary = _json.loads(raw) if raw else {}
+                    self._ui_glossary = json.loads(raw) if raw else {}
                     if not isinstance(self._ui_glossary, dict):
                         self._ui_glossary = {}
                 except (ValueError, TypeError):
@@ -1645,7 +1485,7 @@ class NovelTranslation(QDialog):
             if self._ui_address is None:
                 raw = cache.get_info(INFO_NOVEL_ADDRESS)
                 try:
-                    address = _json.loads(raw) if raw else []
+                    address = json.loads(raw) if raw else []
                 except (ValueError, TypeError):
                     address = []
                 self._ui_address = [
@@ -1993,10 +1833,8 @@ class NovelTranslation(QDialog):
             for m in self.chapters_meta)
 
     def _on_start(self):
-        # The engine preferences may have been changed in the settings
-        # meanwhile; the engine is still the translation's.
-        self.current_engine = engine_class_for(
-            get_engine_class(self.info.get('engine_name')), self.info)
+        # The preset may have been changed in the settings meanwhile.
+        self._read_preset()
         if not self.text_view.confirm_discard():
             return
         retranslate = False
@@ -2054,7 +1892,7 @@ class NovelTranslation(QDialog):
         if not self.trans_thread.isRunning():
             self.trans_thread.start()
         self.trans_worker = NovelTranslationWorker(
-            self.current_engine, self.ebook, self.cache_id, retranslate)
+            self.preset, self.ebook, self.cache_id, retranslate)
         self.trans_worker.moveToThread(self.trans_thread)
         self.trans_worker.logging.connect(self._on_log)
         self.trans_worker.progress.connect(self._on_progress)
@@ -2275,9 +2113,8 @@ class NovelTranslation(QDialog):
                 return
             self.ebook.set_output_format(
                 self.ebook.output_format or 'epub')
-            self.worker.translate_ebook(
-                self.ebook, self.cache_id, cache_only=True,
-                label=self._model_label())
+            self.worker.build_ebook(
+                self.ebook, self.cache_id, label=self._model_label())
             self.alert.pop(_(
                 'Building translated ebook in background. Watch the '
                 'jobs panel for progress.'))

@@ -852,7 +852,7 @@ def get_page_elements(pages):
     rule_mode = config.get('rule_mode')
     filter_scope = config.get('filter_scope')
     filter_rules = config.get('filter_rules', [])
-    ignore_rules = config.get('ignore_rules', config.get('element_rules', []))
+    ignore_rules = config.get('ignore_rules')
     extraction = Extraction(
         pages, priority_rules, rule_mode, filter_scope, filter_rules,
         ignore_rules)
@@ -873,6 +873,6 @@ def get_element_handler(placeholder, separator, direction):
     handler.set_original_color(config.get('original_color'))
     handler.set_translation_color(config.get('translation_color'))
     handler.load_remove_rules(
-        config.get('ignore_rules', config.get('element_rules', [])))
+        config.get('ignore_rules'))
     handler.load_reserve_rules(config.get('reserve_rules', []))
     return handler

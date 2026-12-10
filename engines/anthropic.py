@@ -5,7 +5,10 @@ from http.client import IncompleteRead
 
 from mechanize._response import response_seek_wrapper as Response
 
+from calibre.utils.localization import _  # type: ignore
+
 from .. import NovelTranslatorPlugin
+from ..lib.settings import Setting, merged
 from ..lib.utils import request
 
 from .genai import GenAI
@@ -27,8 +30,6 @@ class ClaudeTranslate(GenAI):
     # https://docs.anthropic.com/claude/reference/errors
     api_key_errors = ['401', 'permission_error']
 
-    concurrency_limit = 1
-    request_interval = 12.0
     request_timeout = 30.0
 
     prompt = (
@@ -41,7 +42,6 @@ class ClaudeTranslate(GenAI):
         'translation\'s output. Do not omit any part of the content, even if '
         'it seems unimportant. ')
 
-    samplings = ['temperature', 'top_p']
     sampling = 'temperature'
     # Low on purpose: translation wants fidelity, not variety.
     temperature = 0.2
@@ -57,6 +57,32 @@ class ClaudeTranslate(GenAI):
     # reads that figure to size its chunks, and lowers it for the
     # summary and glossary calls.
     max_tokens = 0
+
+    settings = merged(
+        GenAI.settings,
+        Setting(
+            'endpoint', None, 'line', label=_('Endpoint'),
+            tooltip=_('The address of the Messages API.')),
+        Setting(
+            'sampling', None, 'choice', row=_('Sampling'),
+            choices=(('temperature', _('send temperature')),
+                     ('top_p', _('send top_p'))),
+            tooltip=_(
+                'Which of the two goes with the request: providers ask '
+                'for one or the other, not both.')),
+        Setting(
+            'top_k', None, 'int', row=_('Sampling'), title='top_k',
+            minimum=1, maximum=40,
+            tooltip=_('Keep only the K most likely tokens.')),
+        Setting(
+            'max_tokens', None, 'int', label=_('Longest reply (tokens)'),
+            maximum=200000, step=1024, zero=_('Sized for the model'),
+            tooltip=_(
+                'The longest reply a request may carry. The API insists '
+                'on the figure and stops the reply dead at it, and the '
+                'chunks are sized against it. 0 takes what the model '
+                'allows.')),
+    )
 
     # event types for streaming are listed here:
     # https://docs.anthropic.com/en/api/messages-streaming
@@ -78,19 +104,7 @@ class ClaudeTranslate(GenAI):
 
     def __init__(self):
         super().__init__()
-        self.endpoint = self.config.get('endpoint', self.endpoint)
-        self.prompt = self.config.get('prompt', self.prompt)
-        self.sampling = self.config.get('sampling', self.sampling)
-        self.temperature = self.config.get('temperature', self.temperature)
-        self.top_p = self.config.get('top_p', self.top_p)
-        self.top_k = self.config.get('top_k', self.top_k)
-        self.stream = self.config.get('stream', self.stream)
-        self.model = self.config.get('model', self.model)
-        try:
-            self.max_tokens = int(
-                self.config.get('max_tokens', self.max_tokens) or 0)
-        except (TypeError, ValueError):
-            self.max_tokens = 0
+        self.model = self.config.get('model') or self.model
 
     @staticmethod
     def default_reply_limit(model):

@@ -101,9 +101,19 @@ glossary, the forms of address, the log and the report.
 | Engine | Notes |
 |---|---|
 | **OpenRouter** | The default. One key, hundreds of models. The model listing carries each model's context window, reply limit and accepted parameters; the plugin sizes its requests against them and sends only the parameters the model takes. Reasoning, service tier (flex, priority), provider routing, sampling and two escape hatches (extra headers, extra body) are settings. |
-| **OpenAI-compatible** | One engine, a provider to pick: OpenAI, DeepSeek, Groq, Mistral, Together AI, Fireworks AI, xAI, Moonshot AI, Azure OpenAI, Ollama and LM Studio on this machine, or any custom endpoint. The preset fills in the endpoint, the key hint and a default model; keys and models are kept per provider. |
+| **OpenAI-compatible** | One engine, a provider to pick: OpenAI, DeepSeek, Groq, Mistral, Together AI, Fireworks AI, xAI, Moonshot AI, Azure OpenAI, Ollama and LM Studio on this machine, or any custom endpoint. The provider fills in the endpoint, the key hint and a default model. |
 | **Claude** | Anthropic's Messages API, with prompt caching. The reply limit is a setting, sized for the model by default. |
 | **Gemini** | Google's API, with structured output. |
+
+**Presets.** What a translation needs to know about a model is kept in a
+preset: the server, the model, the sampling, and how a book is cut up for
+it, from the size of a chunk to how many are in flight. A hosted model with
+a window of a million tokens and one on your own machine with eight thousand
+want very different figures, and each keeps its own. A preset starts from an
+engine, from a provider, or from a model that needs figures of its own
+(Tencent's Hy-MT behind a llama.cpp server), and can be duplicated, renamed
+and deleted; changing one changes nothing in the others. API keys belong to
+the server and are shared by the presets on it.
 
 Every behaviour is a setting with a sensible default, under *Preferences →
 Plugins → Novel Translator*, or from the plugin's own menu.
@@ -124,7 +134,7 @@ It writes `../novel-translator_v<version>.zip`, checks that the archive is
 installable and prints the command that installs it:
 
 ```sh
-calibre-customize -a ../novel-translator_v1.3.5.zip
+calibre-customize -a ../novel-translator_v1.4.0.zip
 ```
 
 In the GUI the equivalent is *Preferences → Plugins → Load plugin from
@@ -136,16 +146,19 @@ under *Preferences → Toolbars & menus* whenever you want it back.
 
 ## Usage
 
-1. Open the settings from the plugin's menu, choose the engine, paste the
-   API key, pick a model and save. OpenRouter is preselected.
+1. Open the settings from the plugin's menu and, in the *Presets* tab,
+   paste the API key, pick a model and save. There is a preset for
+   OpenRouter to begin with; *New* makes one for another engine, provider
+   or server.
 2. Select one book in the library and click the plugin's button. It lists
    the translations of that book already in the cache, with the model
    that made each one.
-3. *Open* one to continue it, or start a new one: choose the formats, the
-   languages and the model (and, with OpenRouter, the service tier,
-   preselected as flex when the model has it), then
-   *Start new translation*. Everything else comes from the settings. A
-   book can have as many translations as you like, by different models or
+3. *Open* one to continue it, or start a new one: choose the preset, the
+   languages and the formats, then *Start new translation*. The model is
+   the preset's unless you pick another for this book (and, with
+   OpenRouter, the service tier, preselected as flex when the model has
+   it). The translation follows its preset: what you correct there holds
+   from the next start or resume. A book can have as many translations as you like, by different models or
    into different languages, and two can be open side by side.
 4. The window prepares the book, lists its chapters and waits. *Start /
    Resume* runs the translation; *Cancel* stops it at once, cutting short
@@ -188,28 +201,35 @@ closed, so a book can be finished across several sessions.
 
 ## Settings worth knowing
 
-*General*: where the output goes, preferred formats, proxy, cache, log and
+*General*: where the output goes, preferred formats, proxy, cache and
 notifications.
 
-*Engine*: the engine, its key, the languages, the request timing, the model
-and the sampling, then a section for the engine's own options and the
-**Chapters and context** section, which holds among others:
+*Presets*: for each preset the server with its API keys, the model and the
+engine's own options, then among others:
 
-* chapter detection and the front-matter threshold;
+* how many chunks are in flight at once: one, unless you raise it;
 * the chunk caps: tokens, paragraphs, overlap, and whether the reply limit
   of the model caps them;
 * structured output: automatic, off, or forced;
 * the context budget, the summary size, the glossary caps and whether the
   prompt carries only the glossary entries the chapter uses;
-* whether the forms of address are settled pair by pair, whether the
-  last chapter skips the request that reports on it, and whether that
-  request may spend reasoning tokens;
-* what to do with paragraphs the model never returns;
-* whether the author brief is asked for, how much of the book goes with
-  the request, and how dialogue is punctuated;
+* whether the author brief is asked for and how much of the book goes
+  with the request;
 * the translation prompt, plain prose with no mandatory placeholder. The
   summary, glossary and author-brief prompts are the plugin's own: they
   ask for a shape the code parses, and are not settings.
+
+*Test the model* sends five paragraphs with the preset as it is on the
+page and shows what came back, before a book does.
+
+*Translation*, for every preset:
+
+* the languages a new translation starts with;
+* chapter detection and the front-matter threshold;
+* whether the forms of address are settled pair by pair, and whether the
+  last chapter skips the request that reports on it;
+* how dialogue is punctuated;
+* what to do with paragraphs the model never returns.
 
 *Content*: where the translation sits relative to the original (alone by
 default, or below, above or beside it), colours, CSS rules for elements
@@ -244,6 +264,9 @@ glossary, the idea this plugin is built around, originated in
 [pull request #590](https://github.com/bookfere/Ebook-Translator-Calibre-Plugin/pull/590)
 to that project by [Simone Norcini (BiG86)](https://github.com/BiG86).
 Thank you both.
+
+This fork is developed with the help of a large language model (Claude, by
+Anthropic).
 
 ## License
 

@@ -42,6 +42,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from calibre.utils.localization import _  # type: ignore
 
+from .settings import PIPELINE_SETTINGS
 from .utils import log, sep, uid, dummy
 from .exception import (
     TranslationCanceled, TranslationFailed, HTTPRequestError)
@@ -2594,12 +2595,15 @@ class NovelTranslator:
 
     # -- configuration accessors ------------------------------------------
 
-    def _cfg(self, key, default):
-        return self.config.get(key, default) if self.config else default
+    def _cfg(self, key):
+        """The value of a setting for this run: what the configuration
+        of the run says, or the default, in the type and among the
+        choices ``lib.settings`` declares."""
+        return PIPELINE_SETTINGS[key].clean(self.config.get(key))
 
     @property
     def chunk_tokens(self):
-        return int(self._cfg('novel_chunk_tokens', 16000))
+        return self._cfg('novel_chunk_tokens')
 
     @property
     def max_paragraphs_per_chunk(self):
@@ -2617,7 +2621,7 @@ class NovelTranslator:
 
         Set to 0 to disable the cap and use only the token budget.
         """
-        return int(self._cfg('novel_max_paragraphs_per_chunk', 50))
+        return self._cfg('novel_max_paragraphs_per_chunk')
 
     @property
     def overlap_paragraphs(self):
@@ -2638,7 +2642,7 @@ class NovelTranslator:
 
         Set to 0 to disable overlap entirely.
         """
-        return max(0, int(self._cfg('novel_overlap_paragraphs', 5)))
+        return max(0, self._cfg('novel_overlap_paragraphs'))
 
     @property
     def structured_output_setting(self):
@@ -2659,10 +2663,7 @@ class NovelTranslator:
                          vLLM, ...) that accept ``response_format`` but
                          do not declare the capability in the plugin.
         """
-        value = self._cfg('novel_structured_output', 'auto')
-        if value not in ('auto', 'off', 'force'):
-            value = 'auto'
-        return value
+        return self._cfg('novel_structured_output')
 
     def _engine_supports_structured(self):
         """Return True if the current translator declares native support
@@ -2723,11 +2724,11 @@ class NovelTranslator:
 
     @property
     def context_tokens(self):
-        return int(self._cfg('novel_context_tokens', 4000))
+        return self._cfg('novel_context_tokens')
 
     @property
     def summary_tokens(self):
-        return int(self._cfg('novel_summary_tokens', 600))
+        return self._cfg('novel_summary_tokens')
 
     @property
     def min_chars_for_context(self):
@@ -2735,7 +2736,7 @@ class NovelTranslator:
         LLM calls are skipped. Guards against wasting time on front/back
         matter (Copyright, Table of Contents, About the Author, ...).
         """
-        return int(self._cfg('novel_min_chars_for_context', 300))
+        return self._cfg('novel_min_chars_for_context')
 
     @property
     def summary_max_chars(self):
@@ -2753,7 +2754,7 @@ class NovelTranslator:
         so an ordinary summary is never touched -- unless
         ``novel_summary_max_chars`` overrides it.
         """
-        override = int(self._cfg('novel_summary_max_chars', 0) or 0)
+        override = self._cfg('novel_summary_max_chars')
         if override > 0:
             return override
         return max(500, self.summary_tokens * 4 * 2)
@@ -2771,7 +2772,7 @@ class NovelTranslator:
         bounds the damage when it does not. Set to 0 to leave the
         engine's own limit alone.
         """
-        return int(self._cfg('novel_context_max_tokens', 8000))
+        return self._cfg('novel_context_max_tokens')
 
     @property
     def glossary_chapter_max_entries(self):
@@ -2780,11 +2781,7 @@ class NovelTranslator:
         honours schemas, and the parser cuts a longer list anyway. A
         model told "at most forty" listed ninety-eight on a crowded
         chapter and ran into the reply cap."""
-        try:
-            return max(1, int(self._cfg(
-                'novel_glossary_chapter_max_entries', 50)))
-        except (TypeError, ValueError):
-            return 50
+        return max(1, self._cfg('novel_glossary_chapter_max_entries'))
 
     def _context_schema(self):
         """The schema of the report, with the entity list capped at
@@ -2810,7 +2807,7 @@ class NovelTranslator:
         """Whether prompts carry only the glossary entries of the chapter
         at hand, rather than the whole glossary.
         """
-        return bool(self._cfg('novel_glossary_relevant_only', True))
+        return self._cfg('novel_glossary_relevant_only')
 
     @property
     def glossary_prompt_max_entries(self):
@@ -2819,7 +2816,7 @@ class NovelTranslator:
         Applied after the relevance filter, keeping the most recently
         learned entries. 0 means no cap.
         """
-        return int(self._cfg('novel_glossary_prompt_max_entries', 150))
+        return self._cfg('novel_glossary_prompt_max_entries')
 
     @property
     def context_reasoning(self):
@@ -2832,12 +2829,12 @@ class NovelTranslator:
         glossary call spent three quarters of its output on deliberation
         before writing a short JSON list.
         """
-        return bool(self._cfg('novel_context_reasoning', False))
+        return self._cfg('novel_context_reasoning')
 
     @property
     def translation_prompt(self):
-        value = self._cfg('novel_translation_prompt', None)
-        return value or DEFAULT_NOVEL_TRANSLATION_PROMPT
+        return self._cfg('novel_translation_prompt') \
+            or DEFAULT_NOVEL_TRANSLATION_PROMPT
 
     # The summary, glossary, combined-context and author-brief prompts
     # are the plugin's own and not settings: they ask for a shape the
@@ -2864,11 +2861,9 @@ class NovelTranslator:
         A web search used to be an option; it is gone. The pages a
         search finds are about the plot of the author's other books, and
         a model given them declined to answer or placed the book in the
-        wrong century. Anything stored as 'auto' from then reads as
-        'model'.
+        wrong century.
         """
-        value = self._cfg('novel_author_style', 'model')
-        return 'off' if value == 'off' else 'model'
+        return self._cfg('novel_author_style')
 
     @property
     def author_check(self):
@@ -2876,7 +2871,7 @@ class NovelTranslator:
         author at all (see ``DEFAULT_NOVEL_AUTHOR_CHECK_PROMPT``). One
         small request; without it a model asked about an invented name
         wrote a confident brief about nobody."""
-        return bool(self._cfg('novel_author_check', True))
+        return self._cfg('novel_author_check')
 
     @property
     def author_excerpt_words(self):
@@ -2890,10 +2885,7 @@ class NovelTranslator:
         another writer's detective. With them every model tested named
         the right series and quoted the book's own oaths and titles.
         """
-        try:
-            return max(0, int(self._cfg('novel_author_excerpt_words', 2000)))
-        except (TypeError, ValueError):
-            return 2000
+        return max(0, self._cfg('novel_author_excerpt_words'))
 
     @property
     def dialogue_convention(self):
@@ -2904,10 +2896,7 @@ class NovelTranslator:
         choose, which is what produced guillemets in one chapter and
         straight quotes in the next.
         """
-        value = self._cfg('novel_dialogue_convention', 'auto')
-        if value not in ('auto', 'off') and value not in DIALOGUE_CONVENTIONS:
-            value = 'auto'
-        return value
+        return self._cfg('novel_dialogue_convention')
 
     def _cache_info(self, key):
         """Read one field of the cache's info table, '' when absent.
@@ -2929,14 +2918,14 @@ class NovelTranslator:
         calibre metadata); the cache is the fallback, so a run started
         from the background job still knows.
         """
-        value = self._cfg('novel_book_author', None)
+        value = self.config.get('novel_book_author')
         if not value:
             value = self._cache_info('author')
         return (value or '').strip()
 
     @property
     def book_title(self):
-        value = self._cfg('novel_book_title', None)
+        value = self.config.get('novel_book_title')
         if not value:
             value = self._cache_info('title')
         return (value or '').strip()
@@ -2954,7 +2943,7 @@ class NovelTranslator:
         changes it. Without it the chunks of a chapter, translated apart,
         each chose their own.
         """
-        return bool(self._cfg('novel_address_forms', True))
+        return self._cfg('novel_address_forms')
 
     # How many forms of address one report may add. A chapter with a
     # crowd in it does not need every pair of the crowd settled, and a
@@ -2972,7 +2961,7 @@ class NovelTranslator:
         gets no summary and no glossary entries, which would otherwise
         be carried into every later prompt as if they were plot.
         """
-        return bool(self._cfg('novel_context_narrative_only', True))
+        return self._cfg('novel_context_narrative_only')
 
     @property
     def skip_context_last_chapter(self):
@@ -2986,7 +2975,7 @@ class NovelTranslator:
         book. It used to be on by default, when the report was asked
         after the chapter and served only the chapters that follow.
         """
-        return bool(self._cfg('novel_skip_context_last_chapter', False))
+        return self._cfg('novel_skip_context_last_chapter')
 
     # A chunk is answered with the same text in another language, plus
     # the JSON scaffolding around it: the reply is about as long as what
@@ -3017,7 +3006,7 @@ class NovelTranslator:
         mid-answer, and the paragraphs that were lost are asked for
         again: the request is paid twice and was never going to fit.
         """
-        return bool(self._cfg('novel_output_aware_chunking', True))
+        return self._cfg('novel_output_aware_chunking')
 
     # No model writes more than this in one reply; a listing that says
     # so is quoting the context window (OpenRouter has reported 943718
@@ -3125,7 +3114,7 @@ class NovelTranslator:
         chunks a second time. Turn it off to force a fresh translation of
         every paragraph of the chapters that are still pending.
         """
-        return bool(self._cfg('novel_reuse_translated_paragraphs', True))
+        return self._cfg('novel_reuse_translated_paragraphs')
 
     @property
     def verify_alignment(self):
@@ -3135,17 +3124,14 @@ class NovelTranslator:
         for again with the missing ones. On by default: the check costs
         nothing, and without it a reply whose numbers slipped goes into
         the book as it is."""
-        return bool(self._cfg('novel_verify_alignment', True))
+        return self._cfg('novel_verify_alignment')
 
     @property
     def log_reply_excerpt(self):
         """How many characters of a reply that covered fewer paragraphs
         than asked are put in the log, so that what the model did
         instead can be seen. 0 logs the count only."""
-        try:
-            return max(0, int(self._cfg('novel_log_reply_excerpt', 300)))
-        except (TypeError, ValueError):
-            return 300
+        return max(0, self._cfg('novel_log_reply_excerpt'))
 
     @property
     def retry_split(self):
@@ -3154,7 +3140,7 @@ class NovelTranslator:
         seldom manages the same paragraphs again at the same size; what
         it missed was asked for again three times at that size before
         the chapter-level pass in smaller chunks."""
-        return bool(self._cfg('novel_retry_split', True))
+        return self._cfg('novel_retry_split')
 
     @property
     def provider_failures_before_exclusion(self):
@@ -3163,33 +3149,27 @@ class NovelTranslator:
         give before the engine is told not to route to it for the rest
         of the run. 0 never excludes anyone. Only engines that route
         between providers (OpenRouter) act on it."""
-        try:
-            return max(0, int(self._cfg(
-                'novel_provider_failures_before_exclusion', 2)))
-        except (TypeError, ValueError):
-            return 2
+        return max(0, self._cfg('novel_provider_failures_before_exclusion'))
 
     @property
     def realign_shifted_replies(self):
         """Whether a reply whose numbers slipped is read as it was meant
         (see :func:`realign_shifted`) instead of asked for again."""
-        return bool(self._cfg('novel_realign_shifted_replies', True))
+        return self._cfg('novel_realign_shifted_replies')
 
     @property
     def front_matter_titles(self):
         """Comma-separated words a chapter title carries when the
         chapter is not part of the story (see ``FRONT_MATTER_TITLES``):
         it is translated, but no summary or glossary is asked for it."""
-        value = self._cfg('novel_front_matter_titles', None)
-        return FRONT_MATTER_TITLES if value is None else str(value)
+        return self._cfg('novel_front_matter_titles') or FRONT_MATTER_TITLES
 
     @property
     def untranslated_titles(self):
         """Comma-separated words a chapter title carries when the
         chapter stays in its original language (see
         ``UNTRANSLATED_TITLES``)."""
-        value = self._cfg('novel_untranslated_titles', None)
-        return UNTRANSLATED_TITLES if value is None else str(value)
+        return self._cfg('novel_untranslated_titles') or UNTRANSLATED_TITLES
 
     @property
     def parallel_chunks(self):
@@ -3200,10 +3180,7 @@ class NovelTranslator:
         :attr:`chunk_context`), because the translated overlap needs the
         previous chunk to be done. Chapters stay sequential whatever the
         value: each depends on the summary of the one before."""
-        try:
-            return max(1, min(16, int(self._cfg('novel_parallel_chunks', 1))))
-        except (TypeError, ValueError):
-            return 1
+        return max(1, min(16, self._cfg('novel_parallel_chunks')))
 
     @property
     def balanced_chunks(self):
@@ -3211,7 +3188,7 @@ class NovelTranslator:
         size (see :meth:`TokenBudget.balance`): a chapter then takes as
         long as its longest chunk, and the longest one is as short as
         it can be."""
-        return bool(self._cfg('novel_balanced_chunks', True))
+        return self._cfg('novel_balanced_chunks')
 
     @property
     def chunk_context(self):
@@ -3220,18 +3197,13 @@ class NovelTranslator:
         (the overlap; sequential only), or 'source', the source text of
         the paragraphs before and after it, which needs nothing to have
         been translated yet and shows what comes next as well."""
-        value = str(self._cfg('novel_chunk_context', 'translated')
-                    or 'translated')
-        return 'source' if value == 'source' else 'translated'
+        return self._cfg('novel_chunk_context')
 
     @property
     def source_context_paragraphs(self):
         """How many source paragraphs before and after a chunk are shown
         as context when :attr:`chunk_context` is 'source'."""
-        try:
-            return max(0, int(self._cfg('novel_source_context_paragraphs', 5)))
-        except (TypeError, ValueError):
-            return 5
+        return max(0, self._cfg('novel_source_context_paragraphs'))
 
     @property
     def reply_max_tokens(self):
@@ -3245,7 +3217,7 @@ class NovelTranslator:
         own size plus room for the JSON, up to this cap and to what the
         model can write. 0 sends nothing and leaves it to the provider.
         """
-        return max(0, int(self._cfg('novel_reply_max_tokens', 16384) or 0))
+        return max(0, self._cfg('novel_reply_max_tokens'))
 
     @contextmanager
     def _reply_room(self, chunk_paragraphs):
@@ -3288,7 +3260,7 @@ class NovelTranslator:
         "never": the three attempts used to be spent in a second on a
         provider that asked for one second of patience. 0 treats a rate
         limit like any other error."""
-        return max(0, int(self._cfg('novel_rate_limit_max_wait', 600) or 0))
+        return max(0, self._cfg('novel_rate_limit_max_wait'))
 
     @property
     def on_missing_paragraphs(self):
@@ -3303,9 +3275,7 @@ class NovelTranslator:
         output, and nothing comes back for them later, because a resume
         starts after the last finished chapter.
         """
-        value = str(self._cfg(
-            'novel_on_missing_paragraphs', 'stop') or 'stop').lower()
-        return 'continue' if value == 'continue' else 'stop'
+        return self._cfg('novel_on_missing_paragraphs')
 
     @property
     def prompt_cache(self):
@@ -3319,7 +3289,7 @@ class NovelTranslator:
         it is the engines with explicit cache breakpoints, Claude today,
         that read it.
         """
-        return bool(self._cfg('novel_prompt_cache', True))
+        return self._cfg('novel_prompt_cache')
 
     # -- engine plumbing ---------------------------------------------------
 
@@ -3402,7 +3372,7 @@ class NovelTranslator:
     def _build_dialogue_rules(self):
         if self.dialogue_convention == 'off':
             return ''
-        custom = (self._cfg('novel_dialogue_rules', '') or '').strip()
+        custom = self._cfg('novel_dialogue_rules')
         if custom:
             self.log(_('Dialogue punctuation: using the rule from the '
                        'settings.'))
@@ -5152,15 +5122,8 @@ class NovelTranslator:
         return text[:max_chars]
 
     def _summary_input_budget_chars(self):
-        """Max characters to feed the summary/glossary LLM calls.
-
-        Rule of thumb: keep the input under ~4x the token budget reserved
-        for these auxiliary calls, so the model has room for its own
-        response. Hardcoded to a sensible default; the ``novel_summary_
-        input_max_chars`` config key can override.
-        """
-        default = 40000  # ~10000 words in Latin text
-        return int(self._cfg('novel_summary_input_max_chars', default))
+        """How much of a chapter the report on it reads, in characters."""
+        return self._cfg('novel_summary_input_max_chars')
 
     def _generate_summary(self, chapter, text):
         """Ask for the summary of ``chapter`` alone: what the report

@@ -15,9 +15,9 @@ from ...lib.book_translations import (
     delete_translation, edited_paragraphs, find_translations, forget_edits,
     matching_format, model_limits, save_translation, same_book,
     comparison_problem, compare_labels, alignment_keys)
-from ...lib.book_translations import (
-    engine_class_for, engine_provider, edited_texts)
-from ...engines.openai import ChatgptTranslate
+from ...lib.book_translations import edited_texts, preset_for
+from ...lib.config import Configuration
+from ...lib.presets import Preset, Presets
 from ...engines.openrouter import OpenRouterTranslate
 
 
@@ -29,6 +29,9 @@ def make_ebook(book_id=7, files=None):
         'epub', 'English', ['An Author'])
     ebook.set_target_lang('Italian')
     return ebook
+
+
+OPENROUTER = Preset('Main', 'OpenRouter', identity='main')
 
 
 class TempCache(unittest.TestCase):
@@ -95,10 +98,10 @@ class TestTranslations(TempCache):
     def test_two_translations_of_a_book_are_two_caches(self):
         ebook = make_ebook()
         first = create_translation(
-            ebook, 'OpenRouter', 'deepseek/deepseek-v4-flash', 'default',
+            ebook, OPENROUTER, 'deepseek/deepseek-v4-flash', 'default',
             None, 'lib')
         second = create_translation(
-            ebook, 'OpenRouter', 'openai/gpt-6-luna-pro', 'flex',
+            ebook, OPENROUTER, 'openai/gpt-6-luna-pro', 'flex',
             {'max_output_tokens': 128000, 'supported_parameters': ['seed']},
             'lib')
         self.assertNotEqual(first, second)
@@ -111,7 +114,7 @@ class TestTranslations(TempCache):
         self.assertEqual('epub', found[second].input_format)
 
     def test_another_book_is_not_listed(self):
-        create_translation(make_ebook(), 'OpenRouter', 'm', None, None, 'lib')
+        create_translation(make_ebook(), OPENROUTER, 'm', None, None, 'lib')
         other = make_ebook(8, {'epub': '/library/Other/Other.epub'})
         self.assertEqual([], find_translations(other, 'lib'))
 
@@ -131,7 +134,7 @@ class TestTranslations(TempCache):
 
     def test_delete(self):
         ebook = make_ebook()
-        cache_id = create_translation(ebook, 'OpenRouter', 'm', None, None)
+        cache_id = create_translation(ebook, OPENROUTER, 'm', None, None)
         delete_translation(cache_id)
         self.assertEqual([], find_translations(ebook))
 
@@ -262,42 +265,77 @@ class TestComparison(unittest.TestCase):
                          {pid: by_key[key] for pid, key in keys.items()})
 
 
-class TestProvider(unittest.TestCase):
-    """A translation made with one provider of the OpenAI-compatible
-    engine keeps it when the settings move to another."""
+class TestPresetOfATranslation(TempCache):
+    """Which preset a translation runs on, whatever became of it."""
 
     def setUp(self):
-        ChatgptTranslate.set_config({
-            'provider': 'groq', 'api_keys': ['gsk-key'],
-            'model': 'llama-3.3-70b-versatile', 'temperature': 0.3,
-            'providers': {'deepseek': {
-                'api_keys': ['sk-deep'], 'model': 'deepseek-chat'}}})
-        self.addCleanup(ChatgptTranslate.set_config, {})
+        super().setUp()
+        self.presets = Presets(Configuration({'preset': 'b', 'presets': {
+            'a': {'name': 'A', 'engine': 'OpenAI', 'engine_config': {
+                'provider': 'deepseek', 'model': 'chat'}},
+            'b': {'name': 'B', 'engine': 'OpenAI', 'engine_config': {
+                'provider': 'groq', 'model': 'llama'}},
+            'c': {'name': 'C', 'engine': 'OpenAI', 'engine_config': {
+                'provider': 'groq', 'model': 'mixtral'}}}}))
 
-    def test_the_provider_of_the_translation(self):
-        engine_class = engine_class_for(
-            ChatgptTranslate, {'provider': 'deepseek'})
-        self.assertIsNot(ChatgptTranslate, engine_class)
-        self.assertEqual('deepseek', engine_provider(engine_class))
-        translator = engine_class()
-        self.assertEqual('sk-deep', translator.api_key)
-        self.assertIn('deepseek', translator.endpoint)
-        self.assertEqual('deepseek-chat', translator.model)
-        # The class the settings use is left alone.
-        self.assertEqual('groq', ChatgptTranslate.config['provider'])
+    def start(self, preset):
+        cache_id = create_translation(make_ebook(), preset, 'm')
+        return self.cache(cache_id).all_info()
 
-    def test_the_same_provider_or_none(self):
-        self.assertIs(ChatgptTranslate, engine_class_for(
-            ChatgptTranslate, {'provider': 'groq'}))
-        self.assertIs(ChatgptTranslate, engine_class_for(
-            ChatgptTranslate, {}))
-        self.assertIs(OpenRouterTranslate, engine_class_for(
-            OpenRouterTranslate, {'provider': 'deepseek'}))
-        self.assertIsNone(engine_provider(OpenRouterTranslate))
+    def test_the_one_it_records_as_it_is_now(self):
+        info = self.start(self.presets.get('a'))
+        self.presets.get('a').settings['novel_chunk_tokens'] = 2000
+        self.assertIs(self.presets.get('a'), preset_for(info, self.presets))
+        self.assertEqual('A', BookTranslation(
+            'x', info).preset_label(self.presets))
+
+    def test_the_copy_of_one_deleted_since(self):
+        preset = self.presets.get('a')
+        preset.settings['novel_chunk_tokens'] = 2000
+        info = self.start(preset)
+        self.presets.remove('a')
+        found = preset_for(info, self.presets)
+        self.assertEqual(('A', 'deepseek', 2000), (
+            found.name, found.provider,
+            found.settings['novel_chunk_tokens']))
+        self.assertEqual('(A)', BookTranslation(
+            'x', info).preset_label(self.presets))
+
+    def test_the_copy_holds_no_secret(self):
+        preset = Preset('S', 'OpenRouter', {
+            'extra_headers': '{"X-Key": "secret"}', 'top_k': 3})
+        self.presets.add(preset)
+        self.presets.set_keys(preset.server, ['sk-secret'])
+        info = self.start(preset)
+        self.assertNotIn('secret', json.dumps(info))
+        self.assertIn('top_k', info['preset_copy'])
+        # The preset itself keeps it.
+        self.assertIn('extra_headers', preset.engine_config)
+
+    def test_one_written_before_there_were_presets(self):
+        for info, expected in (
+                ({'engine_name': 'OpenAI', 'provider': 'groq',
+                  'model': 'mixtral'}, 'C'),
+                ({'engine_name': 'OpenAI', 'provider': 'groq',
+                  'model': 'gone'}, 'B'),
+                ({'engine_name': 'OpenAI', 'provider': 'deepseek'}, 'A'),
+                ({}, 'B')):
+            with self.subTest(info=info):
+                self.assertEqual(
+                    expected, preset_for(info, self.presets).name)
+        # A provider that is gone was a server at an address.
+        self.presets.add(Preset('D', 'OpenAI', {
+            'provider': 'custom', 'model': 'mine'}))
+        self.assertEqual('D', preset_for({
+            'engine_name': 'OpenAI', 'provider': 'gone-since',
+            'model': 'mine'}, self.presets).name)
+        # No preset of its engine left: the engine as it comes.
+        bare = preset_for({'engine_name': 'OpenRouter'}, self.presets)
+        self.assertEqual(('OpenRouter', {}), (bare.engine, bare.settings))
 
     def test_a_legacy_translation_runs_on_the_settings_tier(self):
         legacy = BookTranslation('x', {'engine_name': 'OpenRouter'})
-        self.assertIn('settings', legacy.tier_label())
+        self.assertIn('preset', legacy.tier_label())
         recorded = BookTranslation('y', {'model': 'm', 'service_tier': ''})
         self.assertEqual('Default', recorded.tier_label())
 

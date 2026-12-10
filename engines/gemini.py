@@ -3,6 +3,7 @@ from http.client import IncompleteRead
 
 from calibre.utils.localization import _  # type: ignore
 
+from ..lib.settings import Setting, merged
 from ..lib.utils import request
 
 from .genai import GenAI
@@ -23,8 +24,6 @@ class GeminiTranslate(GenAI):
     api_key_errors: list[str] = [
         'API_KEY_INVALID', 'PERMISSION_DENIED', 'RESOURCE_EXHAUSTED']
 
-    concurrency_limit = 1
-    request_interval: float = 1.0
     request_timeout: float = 30.0
 
     structured_output_mode = 'schema'
@@ -44,18 +43,21 @@ class GeminiTranslate(GenAI):
     top_k = 1
     stream = True
 
+    settings = merged(
+        GenAI.settings,
+        Setting(
+            'top_k', None, 'int', row=_('Sampling'), title='topK',
+            minimum=1, maximum=40,
+            tooltip=_('Keep only the K most likely tokens.')),
+    )
+
     models: list[str] = []
     # TODO: Handle the default model more appropriately.
     model: str | None = 'gemini-2.5-flash'
 
     def __init__(self):
         super().__init__()
-        self.prompt = self.config.get('prompt', self.prompt)
-        self.temperature = self.config.get('temperature', self.temperature)
-        self.top_k = self.config.get('top_k', self.top_k)
-        self.top_p = self.config.get('top_p', self.top_p)
-        self.stream = self.config.get('stream', self.stream)
-        self.model = self.config.get('model', self.model)
+        self.model = self.config.get('model') or self.model
 
     def _prompt(self, text):
         prompt = self.prompt.replace('<tlang>', self.target_lang)

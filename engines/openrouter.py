@@ -5,6 +5,7 @@ from typing import Any
 from calibre.utils.localization import _  # type: ignore
 
 from .. import NovelTranslatorPlugin
+from ..lib.settings import Setting, merged
 from ..lib.utils import request
 
 from .openai import ChatgptTranslate
@@ -41,6 +42,14 @@ def parse_object(value) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def named(attribute):
+    """The choices of a setting whose values are listed in a class
+    attribute of the engine, shown by the name the API gives them."""
+    return lambda: tuple(
+        (value, _('Default') if value == 'default' else value)
+        for value in getattr(OpenRouterTranslate, attribute))
+
+
 class OpenRouterTranslate(ChatgptTranslate):
     """OpenRouter exposes hundreds of models behind a single OpenAI
     compatible endpoint, so it inherits everything from ChatgptTranslate
@@ -71,14 +80,8 @@ class OpenRouterTranslate(ChatgptTranslate):
     using_tip = _(
         'Get an API key at <a href="https://openrouter.ai/keys">'
         'openrouter.ai/keys</a>. The model list is fetched from OpenRouter '
-        'and covers every model it proxies; the "Fine-tuning" and '
-        '"OpenRouter" sections below control reasoning, provider routing '
-        'and sampling.')
+        'and covers every model it proxies.')
 
-    # OpenRouter has no per-minute interval for paid keys and queues
-    # requests itself, so there is no reason to throttle by default.
-    concurrency_limit = 1
-    request_interval = 0.0
     request_timeout = 300.0
 
     models: list[str] = []
@@ -196,25 +199,274 @@ class OpenRouterTranslate(ChatgptTranslate):
     extra_headers = ''
     extra_body = ''
 
-    # Names of the settings persisted verbatim in the engine preferences.
-    # Declared once so __init__ and the setting dialog stay in sync.
-    preference_keys = (
-        'top_k', 'frequency_penalty', 'presence_penalty',
-        'repetition_penalty', 'min_p', 'top_a', 'max_tokens', 'seed',
-        'model_max_output_tokens', 'model_supported_parameters',
-        'reasoning_effort', 'reasoning_max_tokens', 'reasoning_exclude',
-        'provider_only', 'provider_order', 'provider_ignore',
-        'provider_quantizations', 'provider_sort',
-        'provider_allow_fallbacks', 'provider_require_parameters',
-        'provider_data_collection', 'provider_zdr', 'service_tier',
-        'flex_when_available', 'usage_accounting', 'app_referer',
-        'app_title', 'extra_headers', 'extra_body')
+    # What OpenRouter has over the other servers of its kind, in the
+    # order the window shows it.
+    own_settings = (
+        Setting(
+            'reasoning_effort', None, 'choice', row=_('Reasoning'),
+            choices=named('reasoning_efforts'),
+            tooltip=_(
+                'How much thinking the model may do before answering. '
+                '"Default" omits the field and lets the model decide; '
+                '"none", the default here, turns reasoning off with '
+                '"reasoning.enabled: false"; the other levels are sent '
+                'as "reasoning.effort".\n\n'
+                'Reasoning is off because translation is not a '
+                'reasoning task and the tokens are far from free: over '
+                'one measured chapter they were a third of everything '
+                'billed. They also cost time invisibly, since "exclude" '
+                'keeps them out of the stream and nothing reaches the '
+                'plugin while the model thinks. Raise it if a '
+                'particular model needs it.')),
+        Setting(
+            'reasoning_max_tokens', None, 'int', row=_('Reasoning'),
+            title='max_tokens',
+            minimum=0, maximum=128000, step=256,
+            tooltip=_(
+                'An explicit reasoning budget ("reasoning.max_tokens"), '
+                'used by Anthropic and Qwen models. Above 0 it replaces '
+                'the effort level; 0 means "use the effort level".')),
+        Setting(
+            'reasoning_exclude', None, 'bool', row=_('Reasoning'),
+            title='exclude',
+            tooltip=_(
+                'Reason internally but leave the chain of thought out of '
+                'the response. Recommended: the plugin only reads the '
+                'translated text, so returning it just costs bandwidth.')),
+        Setting(
+            'service_tier', None, 'choice', row=_('Service tier'),
+            choices=named('service_tiers'),
+            tooltip=_(
+                'The price and speed the request is served at, sent as '
+                '"service_tier".\n\n'
+                '- Default: omit the field; the standard price.\n'
+                '- flex: discounted and slower. A book is hundreds of '
+                'requests with no one waiting on each, so it is often '
+                'the right trade; the request timeout is raised to 15 '
+                'minutes, since a flex request can wait in the '
+                'provider\'s queue. It never falls back to the standard '
+                'tier: a model or a provider without flex capacity fails '
+                'every request.\n'
+                '- priority: costs more for faster, steadier service; '
+                'without priority capacity it falls back to the standard '
+                'tier and price.\n\n'
+                'Only some providers offer them (OpenAI, Google; '
+                'Anthropic for priority). The reply says which tier '
+                'served it, that is the one billed, and the log and the '
+                'report say it too. Left at the default because it is '
+                'a choice about money and time: a new translation can '
+                'ask for its own tier together with its model.')),
+        Setting(
+            'flex_when_available', None, 'bool', row=_('Service tier'),
+            title=_('flex when the model has it'),
+            tooltip=_(
+                'Preselect flex for a new translation whenever its model '
+                'has a flex endpoint, whatever the tier on the left '
+                'says. On by default: a book is hundreds of requests '
+                'with nobody waiting on each, which is what flex is '
+                'priced for. A model without flex keeps the tier on '
+                'the left, or Default when that is flex, since flex '
+                'would fail every request. The tier can still be '
+                'changed in the dialog before the translation '
+                'starts.')),
+        Setting(
+            'top_k', None, 'int', row=_('Sampling'),
+            title='top_k',
+            minimum=0, maximum=200,
+            advanced=True,
+            tooltip=_(
+                'Keep only the K most likely tokens. '
+                '0 disables it.')),
+        Setting(
+            'min_p', None, 'float', row=_('Sampling'),
+            title='min_p',
+            minimum=0, maximum=1, step=0.05, decimals=2,
+            advanced=True,
+            tooltip=_(
+                'Drop tokens less likely than this fraction of '
+                'the top token. 0 disables it.')),
+        Setting(
+            'top_a', None, 'float', row=_('Sampling'),
+            title='top_a',
+            minimum=0, maximum=1, step=0.05, decimals=2,
+            advanced=True,
+            tooltip=_(
+                'Dynamic filtering relative to the top token '
+                'probability. 0 disables it.')),
+        Setting(
+            'frequency_penalty', None, 'float', row=_('Penalties'),
+            title='frequency',
+            minimum=-2, maximum=2, step=0.1, decimals=1,
+            advanced=True,
+            tooltip=_(
+                'Penalize tokens by how often they already '
+                'appeared. 0 disables it.')),
+        Setting(
+            'presence_penalty', None, 'float', row=_('Penalties'),
+            title='presence',
+            minimum=-2, maximum=2, step=0.1, decimals=1,
+            advanced=True,
+            tooltip=_(
+                'Penalize tokens that appeared at all. '
+                '0 disables it.')),
+        Setting(
+            'repetition_penalty', None, 'float', row=_('Penalties'),
+            title='repetition',
+            minimum=0, maximum=2, step=0.05, decimals=2,
+            advanced=True,
+            tooltip=_(
+                'Scale down tokens already present in the input. '
+                '1 disables it.')),
+        Setting(
+            'max_tokens', None, 'int', row=_('Limits'),
+            advanced=True,
+            title='max_tokens',
+            minimum=0, maximum=1000000, step=256,
+            tooltip=_(
+                'Cap the length of the answer. 0 lets the model '
+                'use its own limit -- keep it at 0: a whole '
+                'chunk is translated in one answer.')),
+        Setting(
+            'seed', None, 'int', row=_('Limits'),
+            advanced=True,
+            title='seed',
+            minimum=0, maximum=2147483647,
+            tooltip=_(
+                'Ask for deterministic sampling. 0 disables it. '
+                'Only some providers honor it.')),
+        Setting(
+            'provider_only', None, 'line', label=_('Provider: only'),
+            placeholder='baidu/fp8, deepinfra',
+            tooltip=_(
+                'Comma separated list of provider slugs that may serve '
+                'the request. Pin it when one provider gives you the '
+                'quality, price or quantization you want. Leave empty to '
+                'let OpenRouter choose.')),
+        Setting(
+            'provider_order', None, 'line', label=_('Provider: order'),
+            placeholder='deepinfra, together',
+            tooltip=_(
+                'Comma separated providers to try in this order before '
+                'falling back to the rest.')),
+        Setting(
+            'provider_ignore', None, 'line', label=_('Provider: ignore'),
+            placeholder='novita, targon',
+            tooltip=_(
+                'Comma separated providers that must never serve the '
+                'request. A run adds to this list, for its own length, '
+                'a provider that keeps answering unreliably (see '
+                '"Provider failures before exclusion" under Replies '
+                'and retries), unless it is the only one allowed '
+                'above; what is typed here stays.')),
+        Setting(
+            'usage_accounting', None, 'bool', label=_('Usage accounting'),
+            advanced=True,
+            title='usage',
+            tooltip=_(
+                'Ask OpenRouter to report, with every reply, the tokens '
+                'as the provider counted them and what the request '
+                'cost. On by default: it is one more event at the end '
+                'of the stream and nothing on the bill, and it is what '
+                'the report of a run adds up. Off, the tokens are '
+                'estimated and the cost is unknown.')),
+        Setting(
+            'provider_quantizations', None, 'line',
+            label=_('Provider: quantizations'),
+            placeholder='fp8, bf16',
+            tooltip=_(
+                'Comma separated quantization levels to accept '
+                '(int4, int8, fp8, fp16, bf16, fp32). Useful to avoid '
+                'heavily quantized endpoints that degrade long-form '
+                'translation.')),
+        Setting(
+            'provider_sort', None, 'choice', row=_('Provider: routing'),
+            choices=named('provider_sorts'),
+            title=_('sort by'),
+            tooltip=_(
+                'Pick the endpoint by price, throughput or latency '
+                'instead of OpenRouter\'s balanced order. Defaults to '
+                'price: a book is hundreds of large requests, and the '
+                'cheapest endpoint serving the model is felt end to '
+                'end. Pick throughput when the run is too slow: the '
+                'same model behind the same gateway has been measured '
+                'at 200 tokens/s on one endpoint and 30 on another.')),
+        Setting(
+            'provider_data_collection', None, 'choice',
+            row=_('Provider: routing'),
+            choices=named('provider_data_collections'),
+            title=_('data collection'),
+            tooltip=_(
+                'Whether the provider may store your prompts: "deny" '
+                'only routes to providers that do not.')),
+        Setting(
+            'provider_allow_fallbacks', None, 'bool', row=_('Provider: policy'),
+            title='allow_fallbacks',
+            tooltip=_(
+                'Let OpenRouter fall back to another provider when the '
+                'selected one fails. Turn it off to fail loudly instead '
+                'of silently changing model quality mid-book.')),
+        Setting(
+            'provider_require_parameters', None, 'bool',
+            row=_('Provider: policy'),
+            title='require_parameters',
+            tooltip=_(
+                'Only route to providers that support every parameter '
+                'in the request. On by default: a provider free to drop '
+                '"response_format" is a provider that answers with the '
+                'source text copied next to the translation, and one '
+                'free to drop "reasoning" bills for thinking you asked '
+                'it not to do.\n\n'
+                'The request now carries only the parameters the chosen '
+                'model accepts, which is what used to make this setting '
+                'risky. Turn it off anyway if OpenRouter answers that '
+                'no provider is available for your model.')),
+        Setting(
+            'provider_zdr', None, 'bool', row=_('Provider: policy'),
+            title='zdr',
+            tooltip=_('Only route to Zero Data Retention endpoints.')),
+        Setting(
+            'app_referer', None, 'line', row=_('Attribution'),
+            advanced=True,
+            blank=True,
+            placeholder='https://example.com',
+            tooltip=_(
+                'Sent as the HTTP-Referer header, used by the OpenRouter '
+                'rankings. Optional.')),
+        Setting(
+            'app_title', None, 'line', row=_('Attribution'),
+            advanced=True,
+            blank=True,
+            placeholder=NovelTranslatorPlugin.name,
+            tooltip=_(
+                'Sent as the X-Title header, used by the OpenRouter '
+                'rankings. Optional.')),
+        Setting(
+            'extra_headers', None, 'json', label=_('Extra headers'),
+            advanced=True,
+            placeholder='{"X-Session-Id": "calibre-translation"}',
+            tooltip=_(
+                'A JSON object merged into the request headers, for '
+                'anything not covered above.')),
+        Setting(
+            'extra_body', None, 'json', label=_('Extra body'),
+            advanced=True,
+            placeholder='{"plugins": [{"id": "web"}], "usage": {"include": true}}',
+            tooltip=_(
+                'A JSON object merged into the request body, applied '
+                'last so it can override any field computed above. Use '
+                'it for parameters the plugin does not expose '
+                '(logit_bias, stop, transforms, plugins, ...).')),
+    )
+    # One server: its address is not a setting.
+    settings = merged(
+        tuple(setting for setting in ChatgptTranslate.settings
+              if setting.key != 'endpoint'), *own_settings)
 
     def __init__(self):
         super().__init__()
         self.endpoint = type(self).endpoint
-        for key in self.preference_keys:
-            setattr(self, key, self.config.get(key, getattr(self, key)))
+        for fact in self.model_facts:
+            setattr(self, fact, self.config.get(fact, getattr(self, fact)))
         # The timeout the settings ask for, which flex raises and any
         # other tier gives back.
         self.base_request_timeout = self.request_timeout

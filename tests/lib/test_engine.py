@@ -58,19 +58,13 @@ class TestBase(unittest.TestCase):
             Base.placeholder)
         self.assertIsNone(Base.using_tip)
 
-        self.assertEqual(0, Base.concurrency_limit)
-        self.assertEqual(0.0, Base.request_interval)
         self.assertEqual(3, Base.request_attempt)
         self.assertEqual(10.0, Base.request_timeout)
-        self.assertEqual(10, Base.max_error_count)
 
     @patch.dict(Base.config, {
         'api_keys': ['a', 'b', 'c'],
-        'concurrency_limit': 5,
-        'request_interval': 10,
-        'request_attempt': 3,
-        'request_timeout': 10,
-        'max_error_count': 20})
+        'request_attempt': 5,
+        'request_timeout': 30})
     def test_create_translator(self):
         translator = Base()
 
@@ -82,11 +76,8 @@ class TestBase(unittest.TestCase):
         self.assertEqual([], translator.bad_api_keys)
         self.assertEqual('a', translator.api_key)
 
-        self.assertEqual(5, translator.concurrency_limit)
-        self.assertEqual(10, translator.request_interval)
-        self.assertEqual(3, translator.request_attempt)
-        self.assertEqual(10, translator.request_timeout)
-        self.assertEqual(20, translator.max_error_count)
+        self.assertEqual(5, translator.request_attempt)
+        self.assertEqual(30, translator.request_timeout)
 
     def test_placeholder(self):
         marks = [
@@ -319,6 +310,8 @@ class TestBase(unittest.TestCase):
 class TestChatgptTranslate(unittest.TestCase):
     def setUp(self):
         ChatgptTranslate.set_config({'api_keys': ['a', 'b', 'c']})
+        self.addCleanup(
+            setattr, ChatgptTranslate, 'lang_codes', ChatgptTranslate.lang_codes)
         ChatgptTranslate.lang_codes = {
             'source': {'English': 'EN'}, 'target': {'Chinese': 'ZH'}}
 
@@ -542,6 +535,8 @@ class TestChatgptStreamParsing(unittest.TestCase):
 class TestOpenRouterTranslate(unittest.TestCase):
     def setUp(self):
         OpenRouterTranslate.set_config({'api_keys': ['sk-or-v1-a']})
+        self.addCleanup(
+            setattr, OpenRouterTranslate, 'lang_codes', OpenRouterTranslate.lang_codes)
         OpenRouterTranslate.lang_codes = {
             'source': {'English': 'EN'}, 'target': {'Italian': 'IT'}}
 
@@ -830,6 +825,8 @@ class TestOpenRouterTranslate(unittest.TestCase):
 class TestClaudeTranslate(unittest.TestCase):
     def setUp(self):
         ClaudeTranslate.set_config({'api_keys': ['a', 'b', 'c']})
+        self.addCleanup(
+            setattr, ClaudeTranslate, 'lang_codes', ClaudeTranslate.lang_codes)
         ClaudeTranslate.lang_codes = {
             'source': {'English': 'EN'},
             'target': {'Chinese': 'ZH'}}
@@ -1131,6 +1128,12 @@ class TestOpenAIProviders(unittest.TestCase):
             self.assertEqual([], translator.get_models())
             mock_request.assert_not_called()
 
+    def test_a_value_of_another_kind_is_the_default(self):
+        translator = self.engine(
+            provider='deepseek', temperature='warm', reasoning_effort='most')
+        self.assertEqual(1.3, translator.temperature)
+        self.assertEqual('default', translator.reasoning_effort)
+
     def test_key_hint_follows_the_preset(self):
         self.assertEqual('gsk_...', ChatgptTranslate.key_hint(
             {'provider': 'groq'}))
@@ -1145,7 +1148,9 @@ class TestOpenAIProviders(unittest.TestCase):
             # more, so not read.
             'endpoint': 'https://elsewhere.example/v1/chat/completions'})
         translator = OpenRouterTranslate()
-        self.assertIsNone(OpenRouterTranslate.preset_for())
+        self.assertEqual({}, OpenRouterTranslate.provider_spec())
+        self.assertNotIn('endpoint', [
+            setting.key for setting in OpenRouterTranslate.settings])
         self.assertEqual(
             'https://openrouter.ai/api/v1/chat/completions',
             translator.endpoint)
@@ -1234,6 +1239,8 @@ class TestOpenRouterProviderExclusion(unittest.TestCase):
         OpenRouterTranslate._provider_slugs.clear()
         OpenRouterTranslate.set_config(
             {'api_keys': ['sk-or-v1-a'], 'model': 'vendor/model'})
+        self.addCleanup(
+            setattr, OpenRouterTranslate, 'lang_codes', OpenRouterTranslate.lang_codes)
         OpenRouterTranslate.lang_codes = {
             'source': {'English': 'EN'}, 'target': {'Italian': 'IT'}}
         self.translator = OpenRouterTranslate()
@@ -1412,5 +1419,5 @@ class TestOpenRouterFlex(unittest.TestCase):
 
     def test_on_by_default_and_saved_with_the_engine(self):
         self.assertTrue(OpenRouterTranslate.flex_when_available)
-        self.assertIn('flex_when_available',
-                      OpenRouterTranslate.preference_keys)
+        self.assertIn('flex_when_available', [
+            setting.key for setting in OpenRouterTranslate.settings])

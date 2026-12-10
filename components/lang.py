@@ -13,7 +13,7 @@ class SourceLang(QComboBox):
         QComboBox.__init__(self, parent)
         self.book_lang = book_lang
         self.refresh.connect(self.set_codes)
-        self.wheelEvent = lambda event: None
+        self.wheelEvent = lambda event: event.ignore()
 
     @pyqtSlot(dict, str, bool)
     def set_codes(self, codes, preferred=None, auto_detect=True):
@@ -42,7 +42,7 @@ class TargetLang(QComboBox):
     def __init__(self, parent=None):
         QComboBox.__init__(self, parent)
         self.refresh.connect(self.set_codes)
-        self.wheelEvent = lambda event: None
+        self.wheelEvent = lambda event: event.ignore()
 
     @pyqtSlot(dict, str)
     def set_codes(self, codes, preferred=None):

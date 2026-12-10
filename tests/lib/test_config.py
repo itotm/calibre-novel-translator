@@ -3,6 +3,7 @@ from typing import Any
 from unittest.mock import call, Mock
 
 from ...lib.config import Configuration, get_config
+from ...lib.settings import GENERAL_SETTINGS, defaults_of
 
 
 class TestFunction(unittest.TestCase):
@@ -14,14 +15,11 @@ class TestFunction(unittest.TestCase):
             'toolbar_placed': False,
             'to_library': True,
             'output_path': None,
-            'translate_engine': 'OpenRouter',
-            'engine_preferences': {},
             'proxy_enabled': False,
             'proxy_type': 'http',
             'proxy_setting': {},
             'cache_enabled': True,
             'cache_path': None,
-            'log_translation': True,
             'show_notification': True,
             'translation_position': 'only',
             'column_gap': {
@@ -38,52 +36,16 @@ class TestFunction(unittest.TestCase):
             'ignore_rules': [],
             'reserve_rules': [],
             'ebook_metadata': {'lang_code': True},
-            'openrouter_advanced_parameters': False,
-            'novel_chunk_tokens': 16000,
-            'novel_max_paragraphs_per_chunk': 50,
-            'novel_structured_output': 'auto',
-            'novel_overlap_paragraphs': 5,
-            'novel_context_tokens': 4000,
-            'novel_summary_tokens': 600,
-            'novel_glossary_max_entries': 500,
-            'novel_glossary_relevant_only': True,
-            'novel_glossary_prompt_max_entries': 150,
-            'novel_context_max_tokens': 8000,
-            'novel_glossary_chapter_max_entries': 50,
-            'novel_summary_max_chars': 0,
-            'novel_summary_input_max_chars': 40000,
-            'novel_address_forms': True,
-            'novel_context_narrative_only': True,
-            'novel_skip_context_last_chapter': False,
-            'novel_context_reasoning': False,
-            'novel_min_chars_for_context': 300,
-            'novel_reuse_translated_paragraphs': True,
-            'novel_verify_alignment': True,
-            'novel_log_reply_excerpt': 300,
-            'novel_realign_shifted_replies': True,
-            'novel_retry_split': True,
-            'novel_provider_failures_before_exclusion': 2,
-            'novel_front_matter_titles': None,
-            'novel_untranslated_titles': None,
-            'novel_parallel_chunks': 1,
-            'novel_balanced_chunks': True,
-            'novel_chunk_context': 'translated',
-            'novel_source_context_paragraphs': 5,
-            'novel_on_missing_paragraphs': 'stop',
-            'novel_rate_limit_max_wait': 600,
-            'novel_reply_max_tokens': 16384,
-            'novel_output_aware_chunking': True,
-            'novel_prompt_cache': True,
-            'novel_chapter_source': 'toc_level_1',
-            'novel_front_matter_min_chars': 100,
-            'novel_author_style': 'model',
-            'novel_author_check': True,
-            'novel_author_excerpt_words': 2000,
-            'novel_dialogue_convention': 'auto',
-            'novel_dialogue_rules': None,
-            'novel_translation_prompt': None,
+            'source_lang': None,
+            'target_lang': None,
+            'presets': {},
+            'preset': None,
+            'servers': {},
         }
 
+        # The settings of a translation are declared, defaults included,
+        # in lib.settings; the ones of a model are the presets'.
+        defaults.update(defaults_of(GENERAL_SETTINGS))
         self.assertEqual(defaults, self.config.preferences.defaults)
 
 

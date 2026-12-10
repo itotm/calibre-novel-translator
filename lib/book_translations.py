@@ -11,9 +11,12 @@ in ``novel.py``.
 
 A translation records, in the info table of its cache, the book it was
 made from (calibre's library and book id, and the path of the input
-file), the engine, the model and the tier. Caches written before 1.3
-record none of that and are recognised by the id they were given, which
-was worked out from the input path, the engine and the language.
+file), the engine, the model and the tier, which stay what they were, and
+the preset it runs on, which gives everything else and is read again at
+every run: a chunk size corrected in the preset is what a resume uses.
+Caches written before 1.3 record none of that and are recognised by the
+id they were given, which was worked out from the input path, the engine
+and the language.
 """
 import os
 import json
@@ -25,6 +28,7 @@ from datetime import datetime
 from calibre.utils.localization import _  # type: ignore
 
 from .cache import TranslationCache, get_cache
+from .presets import Preset, engine_named
 from .utils import uid
 from .novel import (
     novel_cache_id, INFO_NOVEL_CHAPTERS, INFO_NOVEL_PROGRESS)
@@ -44,10 +48,15 @@ INFO_ENCODING = 'encoding'
 INFO_BOOK_ID = 'book_id'
 INFO_LIBRARY_ID = 'library_id'
 INFO_MODEL = 'model'
-# The provider preset of the OpenAI-compatible engine the translation
-# was made with: the model is that provider's, and sent to another one
-# it is a model that does not exist.
+# The provider of the OpenAI-compatible engine the translation was made
+# with: the model is that provider's, and sent to another one it is a
+# model that does not exist.
 INFO_PROVIDER = 'provider'
+# The id of the preset the translation runs on, and the preset as it was
+# at the last run, for when it has been deleted since. Without the API
+# keys, which a preset does not hold.
+INFO_PRESET = 'preset'
+INFO_PRESET_COPY = 'preset_copy'
 INFO_SERVICE_TIER = 'service_tier'
 # What the provider said about the model when the translation was
 # created: its reply limit and the parameters it accepts. The engine
@@ -129,59 +138,77 @@ def model_limits(engine_class, model, configured_model=None):
     return {}
 
 
-def engine_provider(engine_class):
-    """The provider preset an engine class is set to, None for an engine
-    without presets."""
-    if not getattr(engine_class, 'providers', None):
-        return None
-    return (getattr(engine_class, 'config', None) or {}).get('provider') \
-        or getattr(engine_class, 'provider', None)
+def record_preset(cache, preset):
+    """Write down that the translation in ``cache`` runs on ``preset``,
+    and the preset itself."""
+    data = preset.dump()
+    # The one knob that may hold a secret of its own.
+    data['engine_config'].pop('extra_headers', None)
+    cache.set_info(INFO_PRESET, preset.id)
+    cache.set_info(INFO_PRESET_COPY, json.dumps(data))
 
 
-def engine_class_for(engine_class, info):
-    """``engine_class`` set to the provider the translation was made
-    with, when the settings have moved on to another one.
+def preset_for(info, presets):
+    """The preset the translation whose info table is ``info`` runs on.
 
-    The preferences of the other providers are kept aside in the engine
-    preferences (``providers``); they make the configuration of a class
-    of its own, derived from ``engine_class``, so the class the settings
-    and the other windows use is left as it is.
+    The one it records, as it is now. If it has been deleted, the copy
+    made at the last run. A translation made before there were presets
+    takes one of its engine and provider, with its model if there is
+    one; with none left, the engine as it comes.
     """
+    recorded = presets.get(info.get(INFO_PRESET))
+    if recorded is not None:
+        return recorded
+    try:
+        copied = json.loads(info.get(INFO_PRESET_COPY) or 'null')
+    except (TypeError, ValueError):
+        copied = None
+    if isinstance(copied, dict):
+        return Preset.load(info.get(INFO_PRESET), copied)
+
+    engine = info.get(INFO_ENGINE)
+    if not engine:
+        return presets.current
     provider = info.get(INFO_PROVIDER)
-    providers = getattr(engine_class, 'providers', None) or {}
-    if not provider or provider not in providers \
-            or provider == engine_provider(engine_class):
-        return engine_class
-    config = dict(engine_class.config or {})
-    own = (config.get('providers') or {}).get(provider) or {}
-    for key in getattr(engine_class, 'per_provider_keys', ()):
-        config.pop(key, None)
-    config.update(own)
-    config['provider'] = provider
-    return type(engine_class.__name__, (engine_class,), {'config': config})
+    if provider and provider not in (
+            getattr(engine_named(engine), 'providers', None) or {}):
+        # One this version does not know: see lib.upgrade, which makes a
+        # custom endpoint of it.
+        provider = 'custom'
+    same = [preset for preset in (presets.current, *presets)
+            if preset.engine == engine
+            and (not provider or preset.provider == provider)]
+    model = info.get(INFO_MODEL)
+    for preset in same:
+        if model and preset.model == model:
+            return preset
+    if same:
+        return same[0]
+    config = {'provider': provider} if provider else {}
+    return Preset(engine_named(engine).alias, engine, config)
 
 
-def create_translation(ebook, engine_name, model, service_tier=None,
-                       limits=None, library_id=None, provider=None):
-    """Start a new translation of ``ebook`` into its target language,
-    with ``model`` on the engine called ``engine_name`` (and, for the
-    OpenAI-compatible engine, its ``provider`` preset). Returns the id
-    of its cache, which the preparation then fills."""
+def create_translation(ebook, preset, model, service_tier=None,
+                       limits=None, library_id=None):
+    """Start a new translation of ``ebook`` into its target language on
+    ``preset``, with ``model``, which need not be the one of the preset.
+    Returns the id of its cache, which the preparation then fills."""
     cache_id = new_translation_id(
-        ebook.get_input_path(), engine_name, ebook.target_lang, model,
+        ebook.get_input_path(), preset.engine, ebook.target_lang, model,
         ebook_encoding(ebook))
     cache = get_cache(cache_id)
     try:
         stamp_book(cache, ebook, library_id)
-        cache.set_info(INFO_ENGINE, engine_name)
+        cache.set_info(INFO_ENGINE, preset.engine)
+        record_preset(cache, preset)
         cache.set_info(INFO_TARGET_LANG, ebook.target_lang)
         cache.set_info(INFO_SOURCE_LANG, ebook.source_lang or '')
         cache.set_info(INFO_CREATED, datetime.now().strftime(
             '%Y-%m-%d %H:%M:%S'))
         if model:
             cache.set_info(INFO_MODEL, model)
-        if provider:
-            cache.set_info(INFO_PROVIDER, provider)
+        if preset.provider:
+            cache.set_info(INFO_PROVIDER, preset.provider)
         if service_tier:
             cache.set_info(INFO_SERVICE_TIER, service_tier)
         if limits:
@@ -238,6 +265,7 @@ class BookTranslation:
         self.engine_name = info.get(INFO_ENGINE) or ''
         self.model = info.get(INFO_MODEL) or ''
         self.provider = info.get(INFO_PROVIDER) or ''
+        self.preset_id = info.get(INFO_PRESET) or ''
         self.service_tier = info.get(INFO_SERVICE_TIER) or ''
         self.target_lang = info.get(INFO_TARGET_LANG) or ''
         self.source_lang = info.get(INFO_SOURCE_LANG) or ''
@@ -264,12 +292,20 @@ class BookTranslation:
     def tier_label(self):
         if not self.service_tier and not self.model:
             # Written before 1.3 and not run since: it runs on the tier
-            # of the settings, whatever that is at the time.
-            return _('(from the settings)')
+            # of the preset, whatever that is at the time.
+            return _('(from the preset)')
         return self.service_tier if self.service_tier not in (
             '', 'default') else _('Default')
 
-    def engine_label(self):
+    def preset_label(self, presets):
+        """The name of the preset; in brackets when it is not in the
+        settings any more. The engine, for a translation made before
+        there were presets."""
+        preset = presets.get(self.preset_id)
+        if preset is not None:
+            return preset.name
+        if self.info.get(INFO_PRESET_COPY):
+            return '(%s)' % preset_for(self.info, presets).name
         return '%s (%s)' % (self.engine_name, self.provider) \
             if self.provider else self.engine_name
 
@@ -325,7 +361,7 @@ def configure_translator(translator, info):
     """Make ``translator`` the engine of the translation whose info
     table is ``info``: its model, with what is known about that model,
     and its service tier. A translation that records neither (written
-    before 1.3) runs on what the settings say, as it always did."""
+    before 1.3) runs on what the preset says."""
     model = info.get(INFO_MODEL)
     if model and hasattr(translator, 'model'):
         configured = translator.model
