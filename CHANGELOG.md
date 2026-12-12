@@ -1,5 +1,22 @@
 # Changelog
 
+## v1.4.2
+
+* Claude works with the current models again. A request no longer carries
+  `temperature`, `top_p` or `top_k` unless the preset asks for one (the
+  Sampling row has *send neither*, the new default, and top_k 0 sends
+  nothing): Claude models since Opus 4.7 refuse them with an error.
+* Claude has a *Reasoning* setting, like the OpenAI-compatible engines:
+  off by default, because the current models think unless told not to and
+  the thinking is billed and comes out of the room sized for the
+  translation. Off is sent the way each model takes it (`between_tools` on
+  Sonnet 5.5, the lowest effort on Opus 5.5, Fable and Mythos, which
+  cannot stop thinking); *Default* sends nothing; a level is sent as
+  `output_config.effort`. The summary and glossary calls turn it off as on
+  the other engines.
+* The default Claude model is Claude Opus 5.5; Claude 3.7 Sonnet is
+  retired.
+
 ## v1.4.1
 
 * Under the hood only: the pipeline, one file of 6260 lines, is now the

@@ -857,10 +857,8 @@ class TestClaudeTranslate(unittest.TestCase):
             'stream': False,
             'max_tokens': 8192,
             'model': model,
-            'top_k': 1,
             'system': prompt,
             'messages': [{'role': 'user', 'content': 'Hello World!'}],
-            'temperature': 0.2
             })
         mock_et.__version__ = '1.0.0'
         headers = {
@@ -918,10 +916,8 @@ class TestClaudeTranslate(unittest.TestCase):
             'stream': True,
             'max_tokens': 8192,
             'model': model,
-            'top_k': 1,
             'system': prompt,
             'messages': [{'role': 'user', 'content': 'Hello World!'}],
-            'temperature': 0.2
             })
         mock_et.__version__ = '1.0.0'
         headers = {
@@ -1019,6 +1015,61 @@ class TestClaudeReplyLimit(unittest.TestCase):
         self.translator.max_tokens = 0
         self.assertEqual(
             32000, json.loads(self.translator.get_body('x'))['max_tokens'])
+
+
+class TestClaudeRequestParameters(unittest.TestCase):
+    """What goes with the request besides the text: the current models
+    answer sampling parameters, and a thinking switch they do not know,
+    with a 400 error."""
+
+    def body(self, model='claude-sonnet-5-5', **config):
+        ClaudeTranslate.set_config({'api_keys': ['a'], **config})
+        translator = ClaudeTranslate()
+        translator.model = model
+        translator.set_source_lang('English')
+        translator.set_target_lang('Italian')
+        return json.loads(translator.get_body('x'))
+
+    def test_no_sampling_parameters_by_default(self):
+        body = self.body()
+        for key in ('temperature', 'top_p', 'top_k'):
+            self.assertNotIn(key, body)
+
+    def test_sampling_is_sent_when_chosen(self):
+        body = self.body('claude-haiku-4-5', sampling='top_p', top_p=0.9,
+                         top_k=5)
+        self.assertEqual(0.9, body['top_p'])
+        self.assertEqual(5, body['top_k'])
+        self.assertNotIn('temperature', body)
+        self.assertEqual(
+            0.2, self.body('claude-haiku-4-5',
+                           sampling='temperature')['temperature'])
+
+    def test_thinking_off_by_default(self):
+        self.assertEqual(
+            {'type': 'between_tools'}, self.body()['thinking'])
+        self.assertEqual(
+            {'type': 'disabled'}, self.body('claude-haiku-4-5')['thinking'])
+        body = self.body('claude-opus-5-5')
+        self.assertNotIn('thinking', body)
+        self.assertEqual({'effort': 'low'}, body['output_config'])
+        body = self.body('claude-3-5-haiku-20241022')
+        self.assertNotIn('thinking', body)
+        self.assertNotIn('output_config', body)
+
+    def test_default_sends_nothing(self):
+        body = self.body(reasoning_effort='default')
+        self.assertNotIn('thinking', body)
+        self.assertNotIn('output_config', body)
+
+    def test_effort_level(self):
+        body = self.body(reasoning_effort='high')
+        self.assertEqual({'effort': 'high'}, body['output_config'])
+        self.assertNotIn('thinking', body)
+
+    def test_default_model_is_current(self):
+        ClaudeTranslate.set_config({'api_keys': ['a']})
+        self.assertEqual('claude-opus-5-5', ClaudeTranslate().model)
 
 
 class TestClaudeStreamParsing(unittest.TestCase):

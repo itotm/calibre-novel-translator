@@ -42,12 +42,29 @@ class ClaudeTranslate(GenAI):
         'translation\'s output. Do not omit any part of the content, even if '
         'it seems unimportant. ')
 
-    sampling = 'temperature'
-    # Low on purpose: translation wants fidelity, not variety.
+    # Nothing by default: every Claude model since Opus 4.7 answers a
+    # `temperature`, `top_p` or `top_k` with a 400 error, and API
+    # version 2026-10-21 does so on every model. An older model can
+    # still be sent one of them, chosen here.
+    sampling = 'none'
+    # Low on purpose, when sent: translation wants fidelity, not variety.
     temperature = 0.2
     top_p = 1.0
-    top_k = 1
+    # 0 sends no `top_k`.
+    top_k = 0
     stream = True
+
+    # How much the model thinks before it writes. 'default' sends
+    # nothing and leaves it to the model: the current ones think by
+    # default (adaptive thinking), the older ones do not. 'none', the
+    # default here, turns thinking off: translation is not a reasoning
+    # task, and the thinking tokens are billed as output and come out of
+    # the same `max_tokens` the pipeline sizes for the translation. The
+    # levels are sent as `output_config.effort`. The pipeline lowers a
+    # level to 'none' for the summary and glossary calls.
+    reasoning_efforts = ['default', 'none', 'low', 'medium', 'high',
+                         'xhigh', 'max']
+    reasoning_effort = 'none'
 
     # The longest reply a request may carry. The Messages API insists
     # on the figure and stops the reply dead at it, so a value below
@@ -65,15 +82,38 @@ class ClaudeTranslate(GenAI):
             tooltip=_('The address of the Messages API.')),
         Setting(
             'sampling', None, 'choice', row=_('Sampling'),
-            choices=(('temperature', _('send temperature')),
+            choices=(('none', _('send neither')),
+                     ('temperature', _('send temperature')),
                      ('top_p', _('send top_p'))),
             tooltip=_(
-                'Which of the two goes with the request: providers ask '
-                'for one or the other, not both.')),
+                'Which of the two goes with the request, if any. Neither '
+                'by default: Claude models since Opus 4.7 refuse both '
+                'with an error. Older models take one or the other, not '
+                'both.')),
         Setting(
             'top_k', None, 'int', row=_('Sampling'), title='top_k',
-            minimum=1, maximum=40,
-            tooltip=_('Keep only the K most likely tokens.')),
+            minimum=0, maximum=40, zero=_('not sent'),
+            tooltip=_(
+                'Keep only the K most likely tokens. Not sent by '
+                'default: Claude models since Opus 4.7 refuse it with an '
+                'error.')),
+        Setting(
+            'reasoning_effort', None, 'choice', label=_('Reasoning'),
+            choices=lambda: tuple(
+                (effort, {'default': _('Default'),
+                          'none': _('off')}.get(effort, effort))
+                for effort in ClaudeTranslate.reasoning_efforts),
+            tooltip=_(
+                'How much the model thinks before it translates.\n\n'
+                '- off, the default: no thinking. Translation is not a '
+                'reasoning task, and thinking is billed as output and '
+                'eats into the room left for the translation. Models '
+                'that cannot turn it off (Opus 5.5, Fable, Mythos) are '
+                'sent the lowest effort instead.\n'
+                '- Default: send nothing and let the model decide; the '
+                'current models think by default.\n'
+                '- low ... max: sent as "output_config.effort". Older '
+                'models (Sonnet 4.5, Haiku 4.5 and before) refuse it.')),
         Setting(
             'max_tokens', None, 'int', label=_('Longest reply (tokens)'),
             maximum=200000, step=1024, zero=_('Sized for the model'),
@@ -97,10 +137,9 @@ class ClaudeTranslate(GenAI):
         'message_stop']
 
     models: list[str] = []
-    # TODO: better handle setting the default model
-    # (e.g. fetch programmatically) by default use the latest version of the
-    # most intelligent model available (currently this is claude-3-7-sonnet)
-    model: str | None = 'claude-3-7-sonnet-latest'
+    # The model a preset uses until another is picked from the list the
+    # API returns. Claude 3.7 Sonnet, the previous default, is retired.
+    model: str | None = 'claude-opus-5-5'
 
     def __init__(self):
         super().__init__()
@@ -199,14 +238,50 @@ class ClaudeTranslate(GenAI):
             'stream': self.stream,
             'max_tokens': self.reply_limit(),
             'model': self.model,
-            'top_k': self.top_k,
             'system': self.get_system_prompt(),
             'messages': [{'role': 'user', 'content': text}]
         }
-        sampling_value = getattr(self, self.sampling)
-        body.update({self.sampling: sampling_value})
+        # Each of these is sent only when asked for: the current models
+        # answer any of them with a 400 error.
+        if self.sampling in ('temperature', 'top_p'):
+            body[self.sampling] = getattr(self, self.sampling)
+        if int(self.top_k or 0) > 0:
+            body['top_k'] = int(self.top_k)
+        self.apply_reasoning_effort(body)
 
         return json.dumps(body)
+
+    # Models that think whatever they are told: an explicit
+    # `thinking: {type: "disabled"}` is a 400 error on them, and the
+    # lowest effort is as close to "off" as they go.
+    always_thinking = ('claude-opus-5-5', 'claude-fable', 'claude-mythos')
+    # Models that turn thinking off with a type of their own.
+    thinking_off_types = {'claude-sonnet-5-5': 'between_tools'}
+
+    @classmethod
+    def thinking_off(cls, model):
+        """What turns thinking off on ``model``: a ``thinking`` object,
+        an ``output_config`` with the lowest effort when the model cannot
+        stop thinking, or None when it never thinks and must not be sent
+        the field (the Claude 3 models before 3.7)."""
+        model = (model or '').lower()
+        if model.startswith(cls.always_thinking):
+            return {'output_config': {'effort': 'low'}}
+        for prefix, kind in cls.thinking_off_types.items():
+            if model.startswith(prefix):
+                return {'thinking': {'type': kind}}
+        if model.startswith('claude-3') and not model.startswith('claude-3-7'):
+            return None
+        return {'thinking': {'type': 'disabled'}}
+
+    def apply_reasoning_effort(self, body):
+        """Add what the reasoning setting asks for; 'default' adds
+        nothing."""
+        effort = self.reasoning_effort
+        if effort == 'none':
+            body.update(self.thinking_off(self.model) or {})
+        elif effort and effort != 'default':
+            body['output_config'] = {'effort': effort}
 
     def get_result(self, response: Response | str) -> str:
         if self.stream:
