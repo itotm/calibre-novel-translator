@@ -1,3 +1,6 @@
+import json
+
+
 class UnexpectedResult(Exception):
     pass
 
@@ -16,6 +19,22 @@ class HTTPRequestError(Exception):
         if self.body:
             message += '\n\n' + self.body
         Exception.__init__(self, message)
+
+    def payload(self):
+        """The ``error`` object of the body, or {}: OpenAI, OpenRouter,
+        Anthropic and Gemini all answer ``{"error": {"message": ...}}``."""
+        try:
+            payload = json.loads(self.body)
+        except (TypeError, ValueError):
+            return {}
+        error = payload.get('error') if isinstance(payload, dict) else None
+        return error if isinstance(error, dict) else {}
+
+    def summary(self):
+        """One line: the status and what the server said about it."""
+        message = self.payload().get('message') or self.reason
+        return 'HTTP %d%s' % (
+            self.status, ': %s' % message if message else '')
 
 
 class ConversionFailed(Exception):

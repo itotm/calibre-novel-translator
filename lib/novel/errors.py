@@ -1,7 +1,6 @@
 """What a failed request says: a rate limit to wait out, a routing dead end
 to work around, or something to tell the user.
 """
-import json
 
 from ..exception import HTTPRequestError
 
@@ -16,12 +15,7 @@ def _http_error(error):
 
 def _error_payload(http):
     """The ``error`` object of an HTTP error body, or {}."""
-    try:
-        payload = json.loads(http.body)
-    except (TypeError, ValueError):
-        return {}
-    error = payload.get('error') if isinstance(payload, dict) else None
-    return error if isinstance(error, dict) else {}
+    return http.payload()
 
 
 def describe_error(error):

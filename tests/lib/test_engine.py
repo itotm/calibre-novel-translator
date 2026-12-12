@@ -1164,6 +1164,7 @@ class TestClaudeListing(unittest.TestCase):
             first.kwargs['headers']['anthropic-beta'])
         self.assertEqual(
             {'context_length': 1000000, 'max_output_tokens': 128000,
+             'structured_output': False,
              'supported_parameters': ['fallbacks']},
             ClaudeTranslate.get_model_limits('claude-sonnet-5-5'))
         self.assertEqual(
@@ -1193,6 +1194,82 @@ class TestClaudeListing(unittest.TestCase):
             'api_keys': ['a'], 'model': 'claude-haiku-4-5',
             'model_max_output_tokens': 64000, 'max_tokens': 4096})
         self.assertEqual(4096, ClaudeTranslate().reply_limit())
+
+
+class TestClaudeStructuredOutput(unittest.TestCase):
+    """The reply held to a JSON schema by the server, on the models that
+    take one."""
+
+    SCHEMA = {
+        'type': 'object', 'additionalProperties': False,
+        'properties': {
+            'names': {'type': 'array', 'maxItems': 50, 'minItems': 1,
+                      'items': {'type': 'string', 'maxLength': 80}},
+            'count': {'type': 'integer', 'minimum': 0},
+        },
+        'required': ['names', 'count'],
+    }
+
+    def engine(self, model, **config):
+        ClaudeTranslate.set_config({'api_keys': ['a'], **config})
+        translator = ClaudeTranslate()
+        translator.model = model
+        translator.set_source_lang('English')
+        translator.set_target_lang('Italian')
+        return translator
+
+    def test_mode_follows_the_model(self):
+        self.assertEqual(
+            'schema', self.engine('claude-sonnet-5-5').structured_output_mode)
+        self.assertEqual(
+            'schema', self.engine('claude-haiku-4-5').structured_output_mode)
+        self.assertIsNone(
+            self.engine('claude-3-5-haiku-20241022').structured_output_mode)
+        self.assertEqual('schema', self.engine(
+            'claude-future-1', model_supported_parameters=['output_format'])
+            .structured_output_mode)
+
+    def test_body_carries_the_schema_without_refused_keywords(self):
+        body = json.loads(self.engine(
+            'claude-sonnet-5-5', reasoning_effort='low')
+            .get_body_for_structured('x', self.SCHEMA))
+        self.assertEqual('low', body['output_config']['effort'])
+        fmt = body['output_config']['format']
+        self.assertEqual('json_schema', fmt['type'])
+        names = fmt['schema']['properties']['names']
+        self.assertEqual(
+            {'type': 'array', 'minItems': 1, 'items': {'type': 'string'}},
+            names)
+        self.assertEqual(
+            {'type': 'integer'}, fmt['schema']['properties']['count'])
+        self.assertFalse(fmt['schema']['additionalProperties'])
+        # The pipeline's own copy is left alone.
+        self.assertEqual(50, self.SCHEMA['properties']['names']['maxItems'])
+
+    def test_no_schema_no_format(self):
+        body = json.loads(self.engine('claude-sonnet-5-5')
+                          .get_body_for_structured('x'))
+        self.assertNotIn('output_config', body)
+
+    @patch(module_name + '.anthropic.NovelTranslatorPlugin')
+    @patch(module_name + '.anthropic.request')
+    def test_listing_says_which_models(self, mock_request, mock_plugin):
+        self.addCleanup(
+            setattr, ClaudeTranslate, 'model_details',
+            ClaudeTranslate.model_details)
+        mock_plugin.__version__ = '1.0.0'
+        mock_request.return_value = json.dumps({'data': [
+            {'id': 'claude-new', 'max_tokens': 64000,
+             'capabilities': {'structured_outputs': {'supported': True}}},
+            {'id': 'claude-old', 'max_tokens': 8192,
+             'capabilities': {'structured_outputs': {'supported': False}}},
+        ], 'has_more': False})
+        self.engine('claude-new').get_models()
+        new = ClaudeTranslate.get_model_limits('claude-new')
+        self.assertTrue(new['structured_output'])
+        self.assertEqual(['output_format'], new['supported_parameters'])
+        self.assertFalse(
+            ClaudeTranslate.get_model_limits('claude-old')['structured_output'])
 
 
 class TestClaudeStreamParsing(unittest.TestCase):

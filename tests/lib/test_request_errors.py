@@ -151,3 +151,39 @@ class TestRetryLoop(unittest.TestCase):
             with self.assertRaises(TranslationFailed):
                 translator._translate_with_retry('s', 'u')
         self.assertEqual(3, engine.translate.call_count)
+
+
+class TestServerReasonFirst(unittest.TestCase):
+    """An HTTP error reads with the server's reason first."""
+
+    BODY = json.dumps({'type': 'error', 'error': {
+        'type': 'invalid_request_error',
+        'message': 'top_p: not supported for this model'}})
+
+    def test_summary(self):
+        self.assertEqual(
+            'HTTP 400: top_p: not supported for this model',
+            HTTPRequestError(400, 'Bad Request', self.BODY).summary())
+        self.assertEqual(
+            'HTTP 502: Bad Gateway',
+            HTTPRequestError(502, 'Bad Gateway', '<html>').summary())
+
+    def test_engine_error_leads_with_it(self):
+        from ...engines.anthropic import ClaudeTranslate
+        ClaudeTranslate.set_config({'api_keys': ['a']})
+        engine = ClaudeTranslate()
+        engine.set_source_lang('English')
+        engine.set_target_lang('Italian')
+        engine.stream = False
+        with patch('calibre_plugins.novel_translator.engines.base.request',
+                   side_effect=HTTPRequestError(
+                       400, 'Bad Request', self.BODY)):
+            with self.assertRaises(UnexpectedResult) as cm:
+                engine.translate('x')
+        self.assertTrue(str(cm.exception).startswith(
+            'The server refused the request: HTTP 400: top_p: not '
+            'supported for this model\n\n'))
+        self.assertEqual(
+            'HTTP 400: top_p: not supported for this model',
+            describe_error(cm.exception))
+

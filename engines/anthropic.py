@@ -79,6 +79,22 @@ class ClaudeTranslate(GenAI):
     fallback_models = ('claude-fable-5', 'claude-mythos-5', 'claude-opus-5',
                        'claude-sonnet-5-5')
 
+    # The models known to answer in a JSON schema (`output_config.format`)
+    # for when no listing says; the listing's `capabilities` adds any
+    # other. A model that does gets the pipeline's structured path, which
+    # holds more paragraphs to a chunk than the text markers.
+    structured_models = (
+        'claude-fable', 'claude-mythos', 'claude-opus-5', 'claude-sonnet-5',
+        'claude-haiku-5', 'claude-haiku-4-5', 'claude-opus-4-5',
+        'claude-opus-4-6', 'claude-opus-4-7', 'claude-opus-4-8',
+        'claude-sonnet-4-6')
+    # Schema keywords the API refuses (numbers, string lengths, array
+    # sizes). The pipeline's schemas cap a list with `maxItems`; the
+    # prompt says the same, and the cap is left to it here.
+    unsupported_schema_keywords = (
+        'maxItems', 'minimum', 'maximum', 'exclusiveMinimum',
+        'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength')
+
     # Filled in by the setting dialog from the model listing: the
     # longest reply the model writes, and the request features it takes
     # (see ``get_models``). See GenAI.model_facts.
@@ -269,9 +285,16 @@ class ClaudeTranslate(GenAI):
                 parameters = []
                 if item.get('allowed_fallback_models'):
                     parameters.append('fallbacks')
+                capabilities = item.get('capabilities')
+                structured = isinstance(capabilities, dict) and bool(
+                    (capabilities.get('structured_outputs') or {})
+                    .get('supported'))
+                if structured:
+                    parameters.append('output_format')
                 details[model_id] = {
                     'context_length': item.get('max_input_tokens'),
                     'max_output_tokens': item.get('max_tokens'),
+                    'structured_output': structured,
                     'supported_parameters': parameters,
                 }
             last = response.get('last_id')
@@ -282,6 +305,43 @@ class ClaudeTranslate(GenAI):
         # shared by every engine that does not publish a listing.
         type(self).model_details = details
         return sorted(details)
+
+    @property
+    def structured_output_mode(self):
+        """'schema' when the model answers in a JSON schema, by the
+        listing or by its name; None leaves the pipeline on the text
+        markers."""
+        if 'output_format' in (
+                self.listed_limits().get('supported_parameters') or ()):
+            return 'schema'
+        if (self.model or '').lower().startswith(self.structured_models):
+            return 'schema'
+        return None
+
+    @classmethod
+    def claude_schema(cls, schema):
+        """``schema`` without the keywords the API refuses."""
+        if isinstance(schema, dict):
+            return {key: cls.claude_schema(value)
+                    for key, value in schema.items()
+                    if key not in cls.unsupported_schema_keywords
+                    and not (key == 'minItems' and value not in (0, 1))}
+        if isinstance(schema, list):
+            return [cls.claude_schema(value) for value in schema]
+        return schema
+
+    def get_body_for_structured(self, text, schema=None):
+        """The request with the reply held to ``schema`` by the server
+        (``output_config.format``). Without a schema there is no JSON
+        mode to ask for: the prompt asks for JSON, as on the text path.
+        """
+        body = json.loads(self.get_body(text))
+        if schema:
+            body.setdefault('output_config', {})['format'] = {
+                'type': 'json_schema',
+                'schema': self.claude_schema(schema),
+            }
+        return json.dumps(body)
 
     def sends_fallbacks(self):
         """Whether the request carries ``fallbacks``: when it is asked

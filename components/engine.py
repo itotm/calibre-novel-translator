@@ -10,6 +10,7 @@ from calibre.gui2 import error_dialog  # type: ignore
 from ..lib.utils import log, traceback_error
 from ..lib.presets import remember_listing
 from ..lib.translation import get_translator
+from ..lib.novel.errors import describe_error
 from ..engines.genai import GenAI
 
 from .alert import AlertMessage
@@ -286,10 +287,11 @@ class EngineWorker(QObject):
                 self.clear.emit()
                 self.result.emit(translation)
             self.complete.emit()
-        except Exception:
+        except Exception as e:
             self.clear.emit()
             error_message = traceback_error()
-            self.result.emit(error_message)
+            # What the server said first, the traceback below it.
+            self.result.emit(describe_error(e) + '\n\n' + error_message)
             log.error(error_message)
 
     @pyqtSlot()

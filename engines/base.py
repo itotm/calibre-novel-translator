@@ -7,7 +7,7 @@ from calibre.utils.localization import _, lang_as_iso639_1  # type: ignore
 
 from ..lib.settings import Setting
 from ..lib.utils import log, traceback_error, request, socks_proxy
-from ..lib.exception import UnexpectedResult
+from ..lib.exception import HTTPRequestError, UnexpectedResult
 
 from .languages import lang_directionality
 
@@ -217,9 +217,16 @@ class Base:
             # Swap a valid API key if necessary.
             if self.need_swap_api_key(error_text) and self.swap_api_key():
                 return self.translate(content)
-            error = UnexpectedResult(
-                _('Can not parse returned response. Raw data: {}')
-                .format('\n\n' + error_message))
+            if isinstance(e, HTTPRequestError):
+                # The server's reason first: a 400 that says which
+                # parameter it refuses was read last, below a traceback.
+                error = UnexpectedResult(
+                    _('The server refused the request: {}')
+                    .format(e.summary()) + '\n\n' + error_message)
+            else:
+                error = UnexpectedResult(
+                    _('Can not parse returned response. Raw data: {}')
+                    .format('\n\n' + error_message))
             # What went wrong, for whoever wants to act on it rather
             # than read the traceback: a rate limit to wait out, a
             # routing dead end to work around.

@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.4.4
+
+* Claude answers in a JSON schema the server enforces
+  (`output_config.format`) on the models that take one: every Claude 5
+  model, Opus 4.5 to 4.8, Sonnet 4.6, Haiku 4.5, and any other the model
+  listing says can. The pipeline then takes the structured path, as on
+  OpenRouter and Gemini, instead of the text markers. The schema
+  keywords the API refuses (`maxItems` and other sizes and bounds) are
+  left out; the prompt still states the limits.
+* A request the server refuses now says why first: "The server refused
+  the request: HTTP 400: `top_p` is deprecated for this model." used to
+  come last, under "Can not parse returned response" and a traceback.
+  *Translate a sentence* shows the same line above the details.
+
 ## v1.4.3
 
 * Claude: a passage the model declines is retried at once on the model
