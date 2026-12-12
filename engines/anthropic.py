@@ -1,6 +1,6 @@
 import json
 from typing import Generator
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlencode
 from http.client import IncompleteRead
 
 from mechanize._response import response_seek_wrapper as Response
@@ -66,6 +66,24 @@ class ClaudeTranslate(GenAI):
                          'xhigh', 'max']
     reasoning_effort = 'none'
 
+    # Retry a request the model declines on the model Anthropic
+    # recommends for the kind of refusal (`fallbacks: "default"`, a
+    # beta). The current models run safety classifiers that can decline
+    # a passage of a novel -- violence, a war, a crime -- and without a
+    # fallback the chunk comes back empty. Sent only to the models that
+    # take it: see ``sends_fallbacks``.
+    refusal_fallback = True
+    fallback_beta = 'server-side-fallback-2026-07-01'
+    # The models known to take `fallbacks`, for when no listing says;
+    # the listing's `allowed_fallback_models` adds any other.
+    fallback_models = ('claude-fable-5', 'claude-mythos-5', 'claude-opus-5',
+                       'claude-sonnet-5-5')
+
+    # Filled in by the setting dialog from the model listing: the
+    # longest reply the model writes, and the request features it takes
+    # (see ``get_models``). See GenAI.model_facts.
+    model_supported_parameters: list = []
+
     # The longest reply a request may carry. The Messages API insists
     # on the figure and stops the reply dead at it, so a value below
     # what a chunk needs comes back as a translation cut off half-way
@@ -115,6 +133,19 @@ class ClaudeTranslate(GenAI):
                 '- low ... max: sent as "output_config.effort". Older '
                 'models (Sonnet 4.5, Haiku 4.5 and before) refuse it.')),
         Setting(
+            'refusal_fallback', None, 'bool', label=_('Refusals'),
+            title=_('Retry on the recommended model'),
+            tooltip=_(
+                'When the model declines a passage, have Anthropic retry '
+                'it at once on the model it recommends for that kind of '
+                'refusal ("fallbacks": "default", a beta), instead of '
+                'returning an empty chunk. On by default: the current '
+                'models run safety classifiers that can decline a '
+                'passage of a novel. Sent only to the models that take '
+                'it; the retry is billed at the rates of the model that '
+                'serves it. Turn it off on a server that does not know '
+                'the beta.')),
+        Setting(
             'max_tokens', None, 'int', label=_('Longest reply (tokens)'),
             maximum=200000, step=1024, zero=_('Sized for the model'),
             tooltip=_(
@@ -144,35 +175,57 @@ class ClaudeTranslate(GenAI):
     def __init__(self):
         super().__init__()
         self.model = self.config.get('model') or self.model
+        self.listed_output_tokens = int(
+            self.config.get('model_max_output_tokens') or 0)
+        self.model_supported_parameters = list(
+            self.config.get('model_supported_parameters') or [])
 
     @staticmethod
     def default_reply_limit(model):
-        """The most a model can be asked to write, as Anthropic documents
-        it: 8192 tokens for the Claude 3 generation, 64k for Claude 3.7,
-        32k for everything since. Asking for more is a 400 error, so the
-        figures err on the low side where a model is not recognised."""
+        """The most a model can be asked to write when no listing says,
+        as Anthropic documents it: 8192 tokens for the Claude 3
+        generation, 64k for Claude 3.7, 128k for Claude 5 and Opus or
+        Sonnet 4.6 and later, 32k for the rest. Asking for more is a 400
+        error, so the figures err on the low side where a model is not
+        recognised."""
         model = (model or '').lower()
         if model.startswith('claude-3-7'):
             return 64000
         if model.startswith('claude-3'):
             return 8192
+        if model.startswith((
+                'claude-fable', 'claude-mythos', 'claude-opus-5',
+                'claude-sonnet-5', 'claude-haiku-5', 'claude-opus-4-6',
+                'claude-opus-4-7', 'claude-opus-4-8', 'claude-sonnet-4-6')):
+            return 128000
         return 32000
 
+    def listed_limits(self):
+        """What the listing says about the configured model: this
+        session's when it was fetched, otherwise what the setting dialog
+        kept when the model was chosen."""
+        listed = self.get_model_limits(self.model)
+        if listed:
+            return listed
+        return {'max_output_tokens': self.listed_output_tokens,
+                'supported_parameters': self.model_supported_parameters}
+
     def reply_limit(self):
-        return self.max_tokens or self.default_reply_limit(self.model)
+        return self.max_tokens \
+            or int(self.listed_limits().get('max_output_tokens') or 0) \
+            or self.default_reply_limit(self.model)
 
     @property
     def model_max_output_tokens(self):
-        """What the novel pipeline sizes its chunks against. Anthropic's
-        model listing carries no limits, so the figure is the one the
-        request itself will state."""
+        """What the novel pipeline sizes its chunks against: the figure
+        the request itself will state."""
         return self.reply_limit()
 
     @model_max_output_tokens.setter
     def model_max_output_tokens(self, value):
-        # Assigned by nobody today; kept so the attribute stays writable
-        # like it is on every other GenAI engine.
-        self.max_tokens = int(value or 0)
+        # What a translation recorded about its model, or 0 when the
+        # figures the preset holds describe another model.
+        self.listed_output_tokens = int(value or 0)
 
     def _get_prompt(self):
         prompt = self.prompt.replace('<tlang>', self.target_lang)
@@ -188,11 +241,58 @@ class ClaudeTranslate(GenAI):
         return prompt
 
     def get_models(self):
-        model_endpoint = urljoin(self.endpoint, 'models')
-        response = request(
-            model_endpoint, headers=self.get_headers(),
-            proxy_uri=self.proxy_uri)
-        return [i['id'] for i in json.loads(response)['data']]
+        """https://docs.anthropic.com/en/api/models-list
+
+        Every page of the listing, a thousand models at a time (the API
+        hands out twenty unless asked for more). Each entry carries the
+        context window (``max_input_tokens``) and the longest reply the
+        model writes (``max_tokens``): they go to ``model_details``, so
+        the setting dialog shows them and the pipeline sizes its chunks
+        against the real figure instead of a guess. With the fallback
+        beta in the request the entry also lists the models a refusal
+        may be retried on (``allowed_fallback_models``): a model that
+        has some takes ``fallbacks``.
+        """
+        base = urljoin(self.endpoint, 'models')
+        headers = self.get_headers()
+        headers['anthropic-beta'] = self.fallback_beta
+        details = {}
+        query = {'limit': 1000}
+        while True:
+            response = json.loads(request(
+                '%s?%s' % (base, urlencode(query)), headers=headers,
+                proxy_uri=self.proxy_uri))
+            for item in response.get('data') or []:
+                model_id = item.get('id')
+                if not model_id:
+                    continue
+                parameters = []
+                if item.get('allowed_fallback_models'):
+                    parameters.append('fallbacks')
+                details[model_id] = {
+                    'context_length': item.get('max_input_tokens'),
+                    'max_output_tokens': item.get('max_tokens'),
+                    'supported_parameters': parameters,
+                }
+            last = response.get('last_id')
+            if not response.get('has_more') or not last:
+                break
+            query['after_id'] = last
+        # Assigned, never mutated in place: the empty dict on GenAI is
+        # shared by every engine that does not publish a listing.
+        type(self).model_details = details
+        return sorted(details)
+
+    def sends_fallbacks(self):
+        """Whether the request carries ``fallbacks``: when it is asked
+        for and the model takes it, by its name or by the listing. An
+        older model may refuse the parameter outright."""
+        if not self.refusal_fallback:
+            return False
+        if 'fallbacks' in (
+                self.listed_limits().get('supported_parameters') or ()):
+            return True
+        return (self.model or '').lower().startswith(self.fallback_models)
 
     def get_headers(self):
         headers = {
@@ -202,6 +302,7 @@ class ClaudeTranslate(GenAI):
             'User-Agent': 'Novel-Translator/%s' % NovelTranslatorPlugin.__version__,
         }
 
+        betas = []
         # NOTE: Claude 3.7 Sonnet can produce substantially longer responses
         # than previous models with support for up to 128K output tokens (beta)
         # this feature can be enabled by passing an anthropic-beta header of
@@ -209,7 +310,11 @@ class ClaudeTranslate(GenAI):
         # https://docs.anthropic.com/en/docs/build-with-claude/extended-thinking#extended-output-capabilities-beta
         if self.model is not None and \
                 self.model.startswith('claude-3-7-sonnet-'):
-            headers['anthropic-beta'] = 'output-128k-2025-02-19'
+            betas.append('output-128k-2025-02-19')
+        if self.sends_fallbacks():
+            betas.append(self.fallback_beta)
+        if betas:
+            headers['anthropic-beta'] = ','.join(betas)
 
         return headers
 
@@ -248,6 +353,12 @@ class ClaudeTranslate(GenAI):
         if int(self.top_k or 0) > 0:
             body['top_k'] = int(self.top_k)
         self.apply_reasoning_effort(body)
+        # A declined passage is retried on the recommended model in the
+        # same call. Streamed, the reply goes on where the declined one
+        # stopped, and the `fallback` block that marks the switch carries
+        # no text; not streamed, it holds only the retry's answer.
+        if self.sends_fallbacks():
+            body['fallbacks'] = 'default'
 
         return json.dumps(body)
 

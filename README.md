@@ -102,7 +102,7 @@ glossary, the forms of address, the log and the report.
 |---|---|
 | **OpenRouter** | The default. One key, hundreds of models. The model listing carries each model's context window, reply limit and accepted parameters; the plugin sizes its requests against them and sends only the parameters the model takes. Reasoning, service tier (flex, priority), provider routing, sampling and two escape hatches (extra headers, extra body) are settings. |
 | **OpenAI-compatible** | One engine, a provider to pick: OpenAI, DeepSeek, Groq, Mistral, Together AI, Fireworks AI, xAI, Moonshot AI, Azure OpenAI, Ollama and LM Studio on this machine, or any custom endpoint. The provider fills in the endpoint, the key hint and a default model. |
-| **Claude** | Anthropic's Messages API, with prompt caching. The reply limit is a setting, sized for the model by default; thinking is off and no sampling parameter is sent unless chosen. |
+| **Claude** | Anthropic's Messages API, with prompt caching. The model listing carries each model's context window and reply limit, and the requests are sized against them. Thinking is off and no sampling parameter is sent unless chosen; a passage the model declines is retried on the model Anthropic recommends. |
 | **Gemini** | Google's API, with structured output. |
 
 **Presets.** What a translation needs to know about a model is kept in a
@@ -134,7 +134,7 @@ It writes `../novel-translator_v<version>.zip`, checks that the archive is
 installable and prints the command that installs it:
 
 ```sh
-calibre-customize -a ../novel-translator_v1.4.2.zip
+calibre-customize -a ../novel-translator_v1.4.3.zip
 ```
 
 In the GUI the equivalent is *Preferences → Plugins → Load plugin from

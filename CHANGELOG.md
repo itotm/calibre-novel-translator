@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.4.3
+
+* Claude: a passage the model declines is retried at once on the model
+  Anthropic recommends for that kind of refusal (`fallbacks: "default"`,
+  beta `server-side-fallback-2026-07-01`), instead of coming back as an
+  empty chunk. On the models that take it (Claude 5: Opus, Sonnet 5.5,
+  Fable, Mythos, and any other the listing says can fall back); a new
+  *Refusals* setting turns it off.
+* Claude: the model listing is read in full, a thousand models a page
+  where it used to stop at the first twenty, and each model's context
+  window and longest reply are kept as on OpenRouter: the settings show
+  them, and the chunks are sized against the real reply limit instead of
+  32000 for every model. Without a listing, Claude 5 and the 4.6 models
+  are taken at 128000.
+
 ## v1.4.2
 
 * Claude works with the current models again. A request no longer carries

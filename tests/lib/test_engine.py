@@ -991,6 +991,8 @@ class TestClaudeReplyLimit(unittest.TestCase):
             64000, ClaudeTranslate.default_reply_limit('claude-3-7-sonnet'))
         self.assertEqual(
             32000, ClaudeTranslate.default_reply_limit('claude-sonnet-4-5'))
+        self.assertEqual(
+            128000, ClaudeTranslate.default_reply_limit('claude-sonnet-5-5'))
         self.assertEqual(32000, ClaudeTranslate.default_reply_limit(None))
 
     def test_setting_overrides_the_default(self):
@@ -1072,6 +1074,127 @@ class TestClaudeRequestParameters(unittest.TestCase):
         self.assertEqual('claude-opus-5-5', ClaudeTranslate().model)
 
 
+class TestClaudeRefusalFallback(unittest.TestCase):
+    """A declined passage is retried on the recommended model, on the
+    models that take the parameter and only there."""
+
+    def engine(self, model, **config):
+        ClaudeTranslate.set_config({'api_keys': ['a'], **config})
+        translator = ClaudeTranslate()
+        translator.model = model
+        translator.set_source_lang('English')
+        translator.set_target_lang('Italian')
+        return translator
+
+    def test_sent_to_the_current_models(self):
+        for model in ('claude-sonnet-5-5', 'claude-opus-5-5',
+                      'claude-opus-5', 'claude-fable-5-2'):
+            translator = self.engine(model)
+            self.assertEqual(
+                'default', json.loads(translator.get_body('x'))['fallbacks'],
+                model)
+            self.assertEqual(
+                'server-side-fallback-2026-07-01',
+                translator.get_headers()['anthropic-beta'])
+
+    def test_not_sent_to_older_models(self):
+        for model in ('claude-haiku-4-5', 'claude-sonnet-4-6',
+                      'claude-3-5-haiku-20241022'):
+            translator = self.engine(model)
+            self.assertNotIn('fallbacks', json.loads(translator.get_body('x')))
+            self.assertNotIn('anthropic-beta', translator.get_headers())
+
+    def test_turned_off(self):
+        translator = self.engine('claude-sonnet-5-5', refusal_fallback=False)
+        self.assertNotIn('fallbacks', json.loads(translator.get_body('x')))
+        self.assertNotIn('anthropic-beta', translator.get_headers())
+
+    def test_listing_names_another_model(self):
+        translator = self.engine(
+            'claude-future-1', model_supported_parameters=['fallbacks'])
+        self.assertEqual(
+            'default', json.loads(translator.get_body('x'))['fallbacks'])
+
+    def test_joins_the_other_beta(self):
+        translator = self.engine(
+            'claude-3-7-sonnet-latest', model_supported_parameters=['fallbacks'])
+        self.assertEqual(
+            'output-128k-2025-02-19,server-side-fallback-2026-07-01',
+            translator.get_headers()['anthropic-beta'])
+
+
+class TestClaudeListing(unittest.TestCase):
+    """The models listing: every page, and the figures of each model."""
+
+    def setUp(self):
+        self.addCleanup(
+            setattr, ClaudeTranslate, 'model_details',
+            ClaudeTranslate.model_details)
+        ClaudeTranslate.set_config({'api_keys': ['a']})
+        self.translator = ClaudeTranslate()
+
+    @patch(module_name + '.anthropic.NovelTranslatorPlugin')
+    @patch(module_name + '.anthropic.request')
+    def test_every_page(self, mock_request, mock_plugin):
+        mock_plugin.__version__ = '1.0.0'
+        mock_request.side_effect = [
+            json.dumps({
+                'data': [{
+                    'id': 'claude-sonnet-5-5', 'max_input_tokens': 1000000,
+                    'max_tokens': 128000,
+                    'allowed_fallback_models': ['claude-sonnet-5']}],
+                'has_more': True, 'last_id': 'claude-sonnet-5-5'}),
+            json.dumps({
+                'data': [{
+                    'id': 'claude-haiku-4-5', 'max_input_tokens': 200000,
+                    'max_tokens': 64000}],
+                'has_more': False, 'last_id': 'claude-haiku-4-5'}),
+        ]
+        self.assertEqual(
+            ['claude-haiku-4-5', 'claude-sonnet-5-5'],
+            self.translator.get_models())
+        first, second = mock_request.call_args_list
+        self.assertEqual(
+            'https://api.anthropic.com/v1/models?limit=1000', first.args[0])
+        self.assertEqual(
+            'https://api.anthropic.com/v1/models?limit=1000'
+            '&after_id=claude-sonnet-5-5', second.args[0])
+        self.assertEqual(
+            'server-side-fallback-2026-07-01',
+            first.kwargs['headers']['anthropic-beta'])
+        self.assertEqual(
+            {'context_length': 1000000, 'max_output_tokens': 128000,
+             'supported_parameters': ['fallbacks']},
+            ClaudeTranslate.get_model_limits('claude-sonnet-5-5'))
+        self.assertEqual(
+            [], ClaudeTranslate.get_model_limits(
+                'claude-haiku-4-5')['supported_parameters'])
+
+    def test_reply_limit_from_the_listing(self):
+        ClaudeTranslate.model_details = {
+            'claude-haiku-4-5': {'max_output_tokens': 64000}}
+        self.translator.model = 'claude-haiku-4-5'
+        self.assertEqual(64000, self.translator.reply_limit())
+        self.assertEqual(64000, self.translator.model_max_output_tokens)
+
+    def test_reply_limit_kept_by_the_preset(self):
+        ClaudeTranslate.set_config({
+            'api_keys': ['a'], 'model': 'claude-haiku-4-5',
+            'model_max_output_tokens': 64000})
+        translator = ClaudeTranslate()
+        self.assertEqual(64000, translator.reply_limit())
+        # A translation on another model forgets the figure.
+        translator.model = 'claude-haiku-4-6'
+        translator.model_max_output_tokens = 0
+        self.assertEqual(32000, translator.reply_limit())
+
+    def test_setting_wins_over_the_listing(self):
+        ClaudeTranslate.set_config({
+            'api_keys': ['a'], 'model': 'claude-haiku-4-5',
+            'model_max_output_tokens': 64000, 'max_tokens': 4096})
+        self.assertEqual(4096, ClaudeTranslate().reply_limit())
+
+
 class TestClaudeStreamParsing(unittest.TestCase):
     def setUp(self):
         ClaudeTranslate.set_config({'api_keys': ['a']})
@@ -1102,6 +1225,22 @@ class TestClaudeStreamParsing(unittest.TestCase):
             b'"delta":{"text":"the data: point"}}',
             b'data: {"type":"message_stop"}'])
         self.assertEqual('the data: point', ''.join(chunks))
+
+    def test_fallback_mid_stream_goes_on(self):
+        # A decline mid-reply: the partial stays, a `fallback` block with
+        # no deltas marks the switch, the fallback model continues.
+        chunks = self._stream([
+            b'data: {"type":"content_block_delta","delta":{"text":"Era "}}',
+            b'data: {"type":"content_block_stop","index":0}',
+            b'data: {"type":"content_block_start","index":1,'
+            b'"content_block":{"type":"fallback",'
+            b'"from":{"model":"claude-sonnet-5-5"},'
+            b'"to":{"model":"claude-sonnet-5"}}}',
+            b'data: {"type":"content_block_stop","index":1}',
+            b'data: {"type":"content_block_delta","index":2,'
+            b'"delta":{"type":"text_delta","text":"notte."}}',
+            b'data: {"type":"message_stop"}'])
+        self.assertEqual('Era notte.', ''.join(chunks))
 
     def test_prefix_without_a_space(self):
         chunks = self._stream([
