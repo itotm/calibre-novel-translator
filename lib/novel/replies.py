@@ -274,6 +274,21 @@ def suspicious_translations(sources, translations, accepted=None):
     return flagged
 
 
+_CLOSING_MARKS = ('»', '”', '’', '」', '』', '"', "'")
+
+
+def drop_stray_quote(source, text):
+    """``text`` without a closing quotation mark left at its end that
+    nothing opened, where ``source`` does not end in one either. Some
+    models close a quotation after a paragraph that is all narration."""
+    end = text.rstrip()
+    if end and source.rstrip()[-1:] not in _CLOSING_MARKS:
+        opening = {'»': '«', '”': '“', '」': '「', '』': '『'}.get(end[-1])
+        if opening and end.count(end[-1]) > end.count(opening):
+            return end[:-1].rstrip()
+    return text
+
+
 def tag_paragraphs(paragraphs):
     """Return the ``[N]\\ntext`` block that will be sent to the LLM plus
     the list of indices used (in order).

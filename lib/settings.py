@@ -147,6 +147,40 @@ def dialogue_choices():
 
 
 CHUNKS = (
+    # What a request for a translation looks like.
+    #   'numbered' -> the system prompt, the numbered paragraphs, the
+    #                 reply as JSON or with [N] markers. Default.
+    #   'hy_mt'    -> the request Tencent documents for Hy-MT: no system
+    #                 prompt, plain text, a short list of tasks.
+    # On one chapter with Hy-MT3 30B the second took 39 minutes against
+    # 91, and wrote "Thornton" where the first repeated the full name
+    # of the glossary. Index-Translate gained nothing from a request of
+    # its own, and has none here.
+    Setting(
+        'novel_request_format', 'numbered', 'choice',
+        label=_('Request format'),
+        choices=(
+            ('numbered', _('Numbered paragraphs')),
+            ('hy_mt', _('Hy-MT (plain text, no JSON)')),
+        ),
+        tooltip=_(
+            'What a request for a translation looks like.\n\n'
+            '"Numbered paragraphs" suits every general model: '
+            'instructions, numbered paragraphs, and a reply that keeps '
+            'the numbers.\n\n'
+            '"Hy-MT" is the request Tencent documents for its translation '
+            'models: no system prompt and no JSON, the text as it is and '
+            'a few lines with the names, the forms of address and the '
+            'dialogue marks it needs. Hy-MT3 30B took less than half the '
+            'time with it. The paragraphs are paired by counting them; '
+            'when the count is wrong the passage is asked for again in '
+            'halves. Keep the chunks small: about 1000 tokens and 15 '
+            'paragraphs.\n\n'
+            'With it the translation prompt and the author brief do not '
+            'reach the translator, and "Structured output" concerns only '
+            'the summary and the glossary. Set "Model that reads the '
+            'chapters" too: a model trained only to translate is poor at '
+            'that part.')),
     # How many chunks of one chapter may be in flight at once. 1 is the
     # sequential pipeline. More sends the chunks of a chapter together,
     # each on its own copy of the engine, with the source text around
@@ -374,6 +408,93 @@ CHUNKS = (
 )
 
 CONTEXT = (
+    # The model asked for everything that is not a translation: the
+    # author brief, the summary, the glossary, the forms of address.
+    # Empty, the one that translates. On the same server: the engine and
+    # the keys are the preset's. The two settings after it hold for that
+    # model only, since the preset's own are chosen for the translator.
+    Setting(
+        'novel_context_model', '', 'line', blank=True,
+        label=_('Model that reads the chapters'),
+        placeholder=_('The one that translates'),
+        tooltip=_(
+            'The model asked for the author brief, the summary, the '
+            'glossary and the forms of address, by its name on the same '
+            'server. Empty, the one that translates does it all.\n\n'
+            'Meant for a translator that does nothing else, such as '
+            'Hy-MT: a general model reads the chapter, and what it finds '
+            'goes into the requests for the translation.')),
+    Setting(
+        'novel_context_effort', 'default', 'choice',
+        label=_('Its reasoning'),
+        choices=(
+            ('default', _('Default')),
+            ('none', 'none'), ('low', 'low'),
+            ('medium', 'medium'), ('high', 'high'),
+        ),
+        tooltip=_(
+            'How much the model that reads the chapters may think, sent '
+            'as "reasoning_effort". Only with a model of its own in the '
+            'row above, and in the place of "Reasoning on '
+            'summary/glossary" below.\n\n'
+            'Default sends what the preset says. On a chapter of a '
+            'medieval novel Gemma 4 26B settled on the wrong polite form '
+            'without reasoning and on the right one with "medium", for a '
+            'minute and a half more.\n\n'
+            'It is for the reports. Who is speaking, the marks and the '
+            'choices of a second opinion are asked for without reasoning '
+            'unless this is Default: there it took five times as long and '
+            'changed nothing.')),
+    Setting(
+        'novel_context_temperature', 0.2, 'float',
+        label=_('Its temperature'),
+        maximum=2, step=0.1,
+        tooltip=_(
+            'The temperature of the model that reads the chapters. Only '
+            'with a model of its own above. Low by default: a report '
+            'wants what is on the page.')),
+    Setting(
+        'novel_read_first', False, 'bool',
+        label=_('Before translating'),
+        title=_('Read the whole book first'),
+        tooltip=_(
+            'Every chapter is read before the first one is translated, and '
+            'the forms of address between the characters are judged once, '
+            'on the whole book. Without it they are settled as the '
+            'chapters are met, each knowing only the ones before.\n\n'
+            'It costs two or three requests more for the book: the '
+            'reports on the chapters are the ones asked for anyway, only '
+            'earlier. The '
+            'translation of a chapter still gets nothing of what the '
+            'later ones reveal.\n\n'
+            'Off, because the first page takes longer to come. With two '
+            'models on a server that holds one at a time it also saves '
+            'the switch at every chapter.')),
+    Setting(
+        'novel_find_speakers', False, 'bool',
+        title=_('Find out who is speaking'),
+        tooltip=_(
+            'Before a chapter is translated, asks who speaks to whom in '
+            'its lines of dialogue, and tells the translator next to the '
+            'form of address of the two. A line of dialogue often names '
+            'nobody, and in a language with more than one "you" the '
+            'translator has to guess.\n\n'
+            'It costs a request or more for each chapter. Off, because a '
+            'large model works it out by itself.')),
+    Setting(
+        'novel_judge_model', '', 'line', blank=True,
+        label=_('Model that judges'),
+        placeholder=_('The one that reads the chapters'),
+        tooltip=_(
+            'The model asked who is speaking and, for a second opinion, '
+            'which paragraphs are doubtful and which version is better. By '
+            'its name on the same server; it takes the temperature of the '
+            'model that reads the chapters.\n\n'
+            'Empty, the model that reads the chapters does this too. They '
+            'are two trades: of two models tried on the same chapter, the '
+            'one that found twice as many mistranslated paragraphs was the '
+            'one that left the two main characters out of the forms of '
+            'address.')),
     Setting(
         'novel_context_tokens', 4000, 'int',
         label=_('Reserved for context (tokens)'),
@@ -744,6 +865,17 @@ PROMPT = (
             'and {context} is the summary and glossary block, which is '
             'best kept last so the rest of the prompt stays reusable '
             'from the provider cache chapter after chapter.')),
+    Setting(
+        'novel_plain_style',
+        'the prose of a novel published in <tlang>: natural, idiomatic, '
+        'faithful to the tone of the original', 'line',
+        label=_('Style, with the Hy-MT request'),
+        tooltip=_(
+            'The one line on style that goes with the Hy-MT request, '
+            'which has no system prompt. A few words on the period and '
+            'the tone do more than a long text. The polite form can be '
+            'said here too, for whoever the chapter report does not '
+            'list. <tlang> is the language of the translation.')),
 )
 
 CHAPTERS = (
@@ -973,10 +1105,74 @@ PARAGRAPHS = (
             'back for them later.')),
 )
 
+# Another model for the paragraphs the first one is least sure of (see
+# ``lib.novel.second``). On the same server, as the model that reads the
+# chapters.
+SECOND = (
+    Setting(
+        'novel_second_model', '', 'line', blank=True,
+        label=_('Second model'),
+        placeholder=_('None'),
+        tooltip=_(
+            'When a chapter is done, the paragraphs that look least '
+            'certain are translated again by this model, and the model '
+            'that reads the chapters picks the better of the two '
+            'versions. By its name on the same server. Empty, every '
+            'paragraph keeps its first translation.\n\n'
+            'Meant for two translators of different make, which seldom '
+            'make the same mistakes. A second model that is more accurate '
+            'and too slow for a whole book is the case it was made for.')),
+    Setting(
+        'novel_second_format', 'numbered', 'choice',
+        label=_('Its request format'),
+        choices=(
+            ('numbered', _('Numbered paragraphs')),
+            ('hy_mt', _('Hy-MT (plain text, no JSON)')),
+        ),
+        tooltip=_(
+            'What a request to the second model looks like: see "Request '
+            'format" among the chunks.')),
+    Setting(
+        'novel_second_temperature', 0.3, 'float',
+        label=_('Its temperature'),
+        maximum=2, step=0.1,
+        tooltip=_(
+            'The temperature of the second model. Its other parameters '
+            'are the ones of the preset.')),
+    Setting(
+        'novel_second_share', 25, 'int',
+        label=_('At most (% of the chapter)'),
+        minimum=1, maximum=100, step=5,
+        tooltip=_(
+            'How much of a chapter may go to the second model, the most '
+            'doubtful paragraphs first. It is what the second opinion '
+            'costs: with 25 a model three times as slow as the first adds '
+            'three quarters to the time. With 100 every paragraph is '
+            'translated twice.')),
+    Setting(
+        'novel_second_pick', 'reader', 'choice',
+        label=_('Chosen by'),
+        choices=(
+            ('reader', _('The model that judges')),
+            ('confidence', _('How sure the translator was of its words')),
+        ),
+        tooltip=_(
+            'How the doubtful paragraphs are found.\n\n'
+            'The first way has the model that judges go '
+            'through the translation and give a mark to each paragraph. '
+            'It finds more of the mistakes, the better the reader the '
+            'more.\n\n'
+            'The second way asks the server for the probability of each '
+            'word ("logprobs") while it translates, and costs nothing, '
+            'but a mistake is often made with confidence. Not every '
+            'server gives it: where it does not, the first way is used.')),
+)
+
 # What the settings window shows, section by section: (heading, settings).
 PRESET_SECTIONS = (
     (_('Chunks'), CHUNKS),
     (_('Summary and glossary'), CONTEXT),
+    (_('Second opinion'), SECOND),
     (_('Replies and retries'), REPLIES),
     (_('Author brief'), AUTHOR),
     (_('Prompt'), PROMPT),
@@ -988,7 +1184,7 @@ GENERAL_SECTIONS = (
     (_('Paragraphs'), PARAGRAPHS),
 )
 
-PRESET_SETTINGS = CHUNKS + CONTEXT + REPLIES + AUTHOR + PROMPT
+PRESET_SETTINGS = CHUNKS + CONTEXT + SECOND + REPLIES + AUTHOR + PROMPT
 GENERAL_SETTINGS = CHAPTERS + STORY + DIALOGUE + PARAGRAPHS
 PIPELINE_SETTINGS = {
     setting.key: setting for setting in PRESET_SETTINGS + GENERAL_SETTINGS}

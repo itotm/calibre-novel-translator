@@ -1,12 +1,13 @@
 """What a chapter adds to the running context."""
 import re
+from contextlib import contextmanager
 
 from calibre.utils.localization import _  # type: ignore
 
 from ..exception import TranslationFailed
 
 from .context import address_since, address_key
-from .prompts import NOT_A_STORY_CHAPTER
+from .prompts import DEFAULT_NOVEL_BOND_PROMPT, NOT_A_STORY_CHAPTER
 from .replies import (
     extract_entities_fallback, extract_json_object, extract_json_string,
     iter_json_objects)
@@ -33,6 +34,8 @@ class StoryContext:
         if self.address_forms:
             address = dict(self._ADDRESS_SCHEMA)
             address['maxItems'] = self.ADDRESS_MAX_ITEMS
+            if self.read_first:
+                address['items'] = self._with_bond(address['items'])
             properties['address'] = address
             required.insert(required.index('entities'), 'address')
         properties['entities'] = entities
@@ -40,13 +43,94 @@ class StoryContext:
         schema['required'] = required
         return schema
 
+    @staticmethod
+    def _with_bond(items):
+        """The schema of a pair with "bond" before "form", what the
+        form is judged from."""
+        properties = {}
+        for name, schema in items['properties'].items():
+            if name == 'form':
+                properties['bond'] = {'type': 'string'}
+            properties[name] = schema
+        return dict(items, properties=properties, required=list(properties))
+
     # How many forms of address one report may add. A chapter with a
     # crowd in it does not need every pair of the crowd settled, and a
     # list that runs on pushes the names out of the reply.
     ADDRESS_MAX_ITEMS = 30
 
+    @contextmanager
+    def _context_engine(self, judgement=False):
+        """Point the engine at the model that reads the chapters
+        (``novel_context_model``) for one request, with its temperature
+        and its reasoning. Yields whether the reasoning was chosen for
+        it.
+
+        :judgement: the request wants a mark or a choice for each
+            paragraph and not a report, and goes to the model that judges
+            (``novel_judge_model``) when there is one. Reasoning is for the reports: on
+            120 paragraphs it made the choice between two translations
+            five times slower and no better.
+        """
+        model = self.judge_model if judgement else self.context_model
+        if not model:
+            yield False
+            return
+        effort = self._cfg('novel_context_effort')
+        if judgement and effort != 'default':
+            effort = 'none'
+        with self._engine_as(
+                model, self._cfg('novel_context_temperature'),
+                effort) as chosen:
+            yield chosen
+
+    @contextmanager
+    def _engine_as(self, model, temperature, effort='default'):
+        """Point the engine at another model of the same server and put
+        the translator back afterwards. Yields whether ``effort`` is one
+        the engine can ask for."""
+        translator = self.translator
+        if not hasattr(translator, 'model'):
+            yield False
+            return
+        limits = {}
+        get_limits = getattr(translator, 'get_model_limits', None)
+        if callable(get_limits):
+            limits = get_limits(model) or {}
+        values = {
+            'model': model,
+            'temperature': temperature,
+            # What is known of the translator does not hold for another
+            # model; with nothing known, every parameter is sent.
+            'model_max_output_tokens': int(
+                limits.get('max_output_tokens') or 0),
+            'model_supported_parameters': list(
+                limits.get('supported_parameters') or []),
+        }
+        chosen = effort != 'default' and effort in getattr(
+            translator, 'reasoning_efforts', ())
+        if chosen:
+            values['reasoning_effort'] = effort
+        saved = {key: getattr(translator, key) for key in values
+                 if hasattr(translator, key)}
+        try:
+            for key in saved:
+                setattr(translator, key, values[key])
+            yield chosen
+        finally:
+            for key, value in saved.items():
+                setattr(translator, key, value)
+
     def _translate_context_call(self, system_prompt, user_prompt, label,
-                                schema=None):
+                                schema=None, judgement=False):
+        """Run one auxiliary request on the model that reads the
+        chapters (see :meth:`_context_engine`)."""
+        with self._context_engine(judgement) as effort_chosen:
+            return self._context_call(
+                system_prompt, user_prompt, label, schema, effort_chosen)
+
+    def _context_call(self, system_prompt, user_prompt, label, schema,
+                      effort_chosen):
         """Run one auxiliary (summary / glossary) request.
 
         :schema: when given and the engine supports structured output,
@@ -62,7 +146,7 @@ class StoryContext:
         """
         translator = self.translator
         saved = {}
-        if not self.context_reasoning:
+        if not self.context_reasoning and not effort_chosen:
             effort = getattr(translator, 'reasoning_effort', None)
             supported = getattr(translator, 'reasoning_efforts', ())
             if effort and effort not in ('default', 'none') \
@@ -360,6 +444,8 @@ class StoryContext:
             return '', ''
         ask = self._fill_placeholders(self.address_prompt, extra={
             '{max_address}': str(self.ADDRESS_MAX_ITEMS)})
+        if self.read_first:
+            ask += self._fill_placeholders(DEFAULT_NOVEL_BOND_PROMPT)
         pairs = self.ctx.address_for(
             chapter.index, text if self.glossary_relevant_only else None)
         settled = self.ctx.format_address(
@@ -478,6 +564,7 @@ class StoryContext:
                 'form': form,
                 'change': item.get('change') is True,
                 'notes': str(item.get('notes') or '').strip(),
+                'bond': str(item.get('bond') or '').strip(),
             })
         return address[:self.ADDRESS_MAX_ITEMS]
 
@@ -509,6 +596,8 @@ class StoryContext:
             }
             if item['notes']:
                 record['notes'] = item['notes']
+            if self.read_first and item['bond']:
+                record['bond'] = item['bond']
             if entry is None:
                 added.append(record)
                 continue

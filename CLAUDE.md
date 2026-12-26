@@ -50,6 +50,17 @@ and remove the previous zip from the parent directory.
   swap prompt, body builder and reply facts per request), the context
   around a chunk is the source text and not the translated overlap, and
   cache writes stay on the worker's own thread. Do not raise the default.
+- With `novel_read_first` the reports are all made before the first
+  chapter is translated (`lib/novel/reading.py`). They are gathered in a
+  context of their own and kept by chapter: nothing of a later chapter may
+  reach the translation of an earlier one except a form of address, whose
+  length is checked. Asking the model to be discreet is not enough.
+- Nothing the pipeline finds out waits for the user to confirm it: names,
+  forms and doubtful paragraphs are settled by the models and can be
+  corrected afterwards.
+- A server may lack a feature (`logprobs`, JSON schema): whatever uses one
+  has another way when it is not there. No model's name decides what the
+  code does; a model with needs of its own is a starting point.
 - The model's reply carries the translation keyed by its paragraph
   number, never the source text echoed back.
 - A book has any number of translations, each a cache of its own whose

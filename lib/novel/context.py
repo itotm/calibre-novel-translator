@@ -20,6 +20,14 @@ INFO_NOVEL_STYLE = 'novel_author_style'
 # How the characters address each other, settled pair by pair (see
 # ``ContextManager.address``).
 INFO_NOVEL_ADDRESS = 'novel_address'
+# What reading the book ahead found, chapter by chapter (see
+# ``lib.novel.reading``). Kept apart from the rest because it knows more
+# than the translation may.
+INFO_NOVEL_READING = 'novel_reading'
+
+# The name that stands for whoever has no entry of their own in the forms
+# of address.
+ANYONE = '*'
 
 # Why there is no brief, when there is none: shown in the window where
 # the brief would be, instead of an empty tab.
@@ -183,6 +191,29 @@ class ContextManager:
     def get_address(self):
         return [dict(entry) for entry in self.address]
 
+    def get_reading(self):
+        """The records of the reading ahead: ``{"chapters": {index:
+        record}, "settled": bool}``, a record being what the report on
+        the chapter gave."""
+        try:
+            reading = json.loads(
+                self.cache.get_info(INFO_NOVEL_READING) or '{}')
+        except (ValueError, TypeError):
+            reading = {}
+        if not isinstance(reading, dict) \
+                or not isinstance(reading.get('chapters'), dict):
+            reading = {'chapters': {}}
+        reading['settled'] = reading.get('settled') is True
+        return reading
+
+    def set_reading(self, reading):
+        self.cache.set_info(
+            INFO_NOVEL_READING, json.dumps(reading, ensure_ascii=False))
+
+    def add_address(self, entry):
+        self.address = self._merged_address([entry])
+        self._persist()
+
     def get_style(self):
         return self.style or ''
 
@@ -265,7 +296,7 @@ class ContextManager:
             listener = (entry.get('listener') or '').strip()
             if not speaker or not listener or not entry.get('form'):
                 continue
-            if haystack is not None and not (
+            if haystack is not None and speaker != ANYONE and not (
                     _mentions(haystack, speaker)
                     and _mentions(haystack, listener)):
                 continue
@@ -402,6 +433,7 @@ class ContextManager:
         self.progress = 0
         self._persist()
         self.cache.set_info(INFO_NOVEL_STYLE_NOTE, '')
+        self.cache.set_info(INFO_NOVEL_READING, '')
 
     def reset_progress(self):
         """Forget which chapters are done and keep everything learned
@@ -449,8 +481,12 @@ class ContextManager:
     def format_address(self, pairs):
         lines = []
         for entry, previous in pairs:
-            line = '- %s -> %s: %s' % (
-                entry['speaker'], entry['listener'], entry['form'])
+            if entry['speaker'] == ANYONE:
+                line = model_text('- anyone not listed: {}').format(
+                    entry['form'])
+            else:
+                line = '- %s -> %s: %s' % (
+                    entry['speaker'], entry['listener'], entry['form'])
             notes = (entry.get('notes') or '').strip()
             if previous is not None:
                 line += model_text(
@@ -460,6 +496,27 @@ class ContextManager:
                 line += ' (%s)' % notes
             lines.append(line)
         return '\n'.join(lines)
+
+    def story_parts(self, pending=None, chapter=0):
+        """``(summaries, glossary, address)`` as ``chapter`` sees them,
+        ``address`` being the pairs of :meth:`address_for`. ``pending``
+        is that of :meth:`context_text`."""
+        summaries, glossary, address = self._with_pending(pending)
+        return summaries, glossary, self.address_for(chapter, address=address)
+
+    def _with_pending(self, pending):
+        """The three, with what the chapter being translated adds."""
+        summaries = list(self.summaries)
+        glossary, address = self.glossary, self.address
+        if pending:
+            entry, updates, address_updates = (tuple(pending) + (None,))[:3]
+            if entry and (entry.get('summary') or '').strip():
+                summaries.append(entry)
+            if updates:
+                glossary = self._merged_glossary(updates)
+            if address_updates:
+                address = self._merged_address(address_updates)
+        return summaries, glossary, address
 
     def context_text(self, budget_tokens=4000, ratio=4.0,
                      relevant_to=None, glossary_limit=0, pending=None,
@@ -488,17 +545,7 @@ class ContextManager:
         """
         max_chars = max(200, int(budget_tokens * ratio))
 
-        summaries = list(self.summaries)
-        glossary = None
-        address = None
-        if pending:
-            entry, updates, address_updates = (tuple(pending) + (None,))[:3]
-            if entry and (entry.get('summary') or '').strip():
-                summaries.append(entry)
-            if updates:
-                glossary = self._merged_glossary(updates)
-            if address_updates:
-                address = self._merged_address(address_updates)
+        summaries, glossary, address = self._with_pending(pending)
 
         glossary_text = self._format_glossary(
             self.glossary_for(

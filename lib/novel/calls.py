@@ -11,7 +11,8 @@ from .budget import TokenBudget
 from .errors import (
     describe_error, is_rate_limited, is_routing_dead_end, retry_after)
 from .replies import (
-    realign_shifted, suspicious_translations, VERIFICATION_REASONS)
+    drop_stray_quote, realign_shifted, suspicious_translations,
+    VERIFICATION_REASONS)
 from .text import ranges
 
 
@@ -262,6 +263,9 @@ class ModelCalls:
         moved = self._screen_reply(sources, parsed, accepted, doubted, label)
         if expected is not None:
             self._audit_reply(sources, expected, parsed, moved)
+        self._note_confidence(chunk_paragraphs, parsed)
+        for number, text in parsed.items():
+            parsed[number] = drop_stray_quote(sources.get(number, ''), text)
 
     def _screen_reply(self, sources, parsed, accepted, doubted, label):
         """Drop from ``parsed`` the translations that cannot be of the

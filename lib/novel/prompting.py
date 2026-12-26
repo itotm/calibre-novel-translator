@@ -3,7 +3,7 @@ from calibre.utils.localization import _  # type: ignore
 
 from .dialogue import (
     detect_book_dialogue_style, dialogue_convention_style,
-    DIALOGUE_CONVENTIONS, dialogue_instruction)
+    DIALOGUE_CONVENTIONS, dialogue_instruction, dialogue_task)
 from .text import collapse_blank_lines, model_text
 
 
@@ -84,6 +84,17 @@ class PromptWriting:
             self._dialogue_rules = self._build_dialogue_rules()
         return self._dialogue_rules
 
+    @property
+    def dialogue_task(self):
+        """The same rule in one line, for a request that has no room for
+        the whole of it (see ``lib.novel.plain``)."""
+        custom = self._cfg('novel_dialogue_rules')
+        if custom and self.dialogue_convention != 'off':
+            return custom
+        # Worked out along with the rule.
+        return dialogue_task(self._dialogue_style) \
+            if self.dialogue_rules else ''
+
     def _ensure_dialogue_rules(self):
         """Work the rule out now, so that its log line lands with the
         other book-wide decisions instead of inside the first chunk."""
@@ -99,7 +110,8 @@ class PromptWriting:
             return custom
         convention = self.dialogue_convention
         if convention != 'auto':
-            rules = dialogue_instruction(dialogue_convention_style(convention))
+            self._dialogue_style = dialogue_convention_style(convention)
+            rules = dialogue_instruction(self._dialogue_style)
             self.log(_(
                 'Dialogue punctuation as set in the settings: {}. Every '
                 'chapter will be asked to use it.').format(
@@ -110,6 +122,7 @@ class PromptWriting:
              for paragraph in chapter.paragraphs
              if not getattr(paragraph, 'ignored', False)]
             for chapter in self.chapters)
+        self._dialogue_style = style
         rules = dialogue_instruction(style)
         if not rules:
             self.log(_('Dialogue punctuation: the source shows no '
@@ -158,6 +171,18 @@ class PromptWriting:
         # nothing, leaves its placeholder empty and its blank lines
         # behind.
         return collapse_blank_lines(prompt)
+
+    def _speakers_block(self, paragraphs, indices):
+        """Who speaks in the paragraphs to translate, as a part of the
+        request (see ``BookReading._speech_notes``)."""
+        notes = self._speech_notes(
+            (i, paragraphs[i - 1]) for i in indices)
+        if not notes:
+            return ''
+        return '\n\n%s\n%s' % (self._fill_placeholders(model_text(
+            'Who is speaking, by paragraph number, and the form of address '
+            'to use in <tlang> (for the translation only: do not write it '
+            'down):')), notes)
 
     def _context_block(self, overlap_translations, source_context):
         """The text around a chunk, for reading only: the source of the

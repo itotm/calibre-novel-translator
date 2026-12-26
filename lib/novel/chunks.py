@@ -35,7 +35,12 @@ class ChunkTranslation:
         used. A one-shot log line at the very first invocation records
         the chosen path so the user can verify what is happening.
         """
-        with self._reply_room(chunk_paragraphs):
+        with self._confidence_asked(), self._reply_room(chunk_paragraphs):
+            if self.plain_active:
+                return self._translate_chunk_plain(
+                    chunk_paragraphs, chapter_num, chunk_num, total_chunks,
+                    overlap_translations=overlap_translations,
+                    source_context=source_context)
             if self._structured_active():
                 return self._translate_chunk_structured(
                     chunk_paragraphs, context_text,
@@ -67,6 +72,7 @@ class ChunkTranslation:
         tagged, indices = tag_paragraphs(chunk_paragraphs)
         if not indices:
             return {}
+        speakers = self._speakers_block(chunk_paragraphs, indices)
 
         # System prompt: role + languages + narrative context (summary +
         # glossary). Static per-chapter -- no formatting rules here.
@@ -86,7 +92,7 @@ class ChunkTranslation:
 
         user_text = '%s\n\n%s%s\n\n%s' % (
             self._fill_placeholders(DEFAULT_NOVEL_FORMAT_RULES),
-            header, overlap_block,
+            header, overlap_block + speakers,
             self._fill_placeholders(
                 DEFAULT_NOVEL_FORMAT_SOURCE, extra={'{text}': tagged}))
 
@@ -344,7 +350,9 @@ class ChunkTranslation:
         # (the chunk number in the header, the overlap, the payload).
         user_text = (
             '%s\n\n%s%s\n\nInput:\n%s'
-            % (instructions, header, overlap_block, payload_json))
+            % (instructions, header, overlap_block
+               + self._speakers_block(chunk_paragraphs, indices),
+               payload_json))
 
         chunk_label = _('chapter {} chunk {}/{}').format(
             chapter_num, chunk_num, total_chunks)

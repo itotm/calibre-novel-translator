@@ -1,5 +1,42 @@
 # Changelog
 
+## v1.5.0
+
+* Two models in one preset: *Model that reads the chapters* names the one
+  asked for the author brief, the summary, the glossary and the forms of
+  address, on the same server, with a temperature and a reasoning of its
+  own. The model of the preset only translates.
+* *Request format: Hy-MT* sends Tencent's translation models the request
+  they were trained on: no system prompt and no JSON, plain text with the
+  names, the forms of address, the style and the dialogue marks that the
+  passage needs. On one chapter Hy-MT3 30B took 39 minutes instead of 91
+  and stopped repeating full names. Paragraphs are paired by counting
+  them; a wrong count is asked for again in halves.
+* A starting point for the two together: *Hy-MT with a second model that
+  reads the chapters*.
+* *Read the whole book first*: every chapter is read before the first one
+  is translated, and the forms of address are judged once on the whole
+  book: which ones a novel set in that period uses, then which of them
+  each pair of characters does. What a chapter reveals is still handed
+  over only with that chapter, and the requests ask for notes that give
+  nothing away. Off by default.
+* *Find out who is speaking*: one request more for a chapter says who
+  speaks to whom in its lines of dialogue, and the translator is told next
+  to the form of address of the two. Off by default.
+* *Second opinion*: the paragraphs a translation looks least sure of are
+  translated again by another model, and the model that reads the chapters
+  picks the better version. They are found by a mark from the reader, or
+  by the probability the server gives for each word. Off by default.
+* *Model that judges*: who is speaking, the marks and the choices of a
+  second opinion can go to another model than the one that reads the
+  chapters. Empty, the reader does this too.
+* The README says what each of these is for, what it costs and when to
+  turn it on, with three ways to put them together.
+* A closing quotation mark left at the end of a paragraph that is all
+  narration is dropped.
+* OpenAI-compatible engines and Claude leave the system message out when
+  the prompt is empty.
+
 ## v1.4.4
 
 * Claude answers in a JSON schema the server enforces

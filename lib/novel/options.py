@@ -25,6 +25,49 @@ class PipelineOptions:
         return self._cfg('novel_chunk_tokens')
 
     @property
+    def request_format(self):
+        return self._cfg(
+            'novel_second_format' if self._second_pass
+            else 'novel_request_format')
+
+    @property
+    def plain_style(self):
+        return self._cfg('novel_plain_style')
+
+    @property
+    def context_model(self):
+        """The model that reads the chapters, '' when it is the one that
+        translates."""
+        return self._cfg('novel_context_model')
+
+    @property
+    def judge_model(self):
+        """The model that says who is speaking and judges the
+        translated paragraphs, '' when it is the one that translates."""
+        return self._cfg('novel_judge_model') or self.context_model
+
+    @property
+    def second_model(self):
+        """The model asked for a second opinion, '' for none."""
+        return self._cfg('novel_second_model')
+
+    @property
+    def second_share(self):
+        return self._cfg('novel_second_share')
+
+    @property
+    def second_pick(self):
+        return self._cfg('novel_second_pick')
+
+    @property
+    def read_first(self):
+        return self._cfg('novel_read_first')
+
+    @property
+    def find_speakers(self):
+        return self._cfg('novel_find_speakers')
+
+    @property
     def max_paragraphs_per_chunk(self):
         """Maximum number of translatable paragraphs per chunk.
 

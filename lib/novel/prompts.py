@@ -133,6 +133,19 @@ DEFAULT_NOVEL_SUMMARY_PROMPT = (
     'Chapter {chapter_num}: "{chapter_title}"\n\n'
     '{text}') % NOT_A_STORY_CHAPTER
 
+# Added to the report on a chapter. What it says goes with every chunk of
+# the chapter, the ones before a twist included, and its glossary with
+# every chapter after: a note that gives a disguise away is read by the
+# translator pages before the reader finds out.
+DEFAULT_NOVEL_DISCRETION_PROMPT = (
+    'Give nothing away. The entries and their notes are read by the '
+    'translator from the first page of this chapter on, so describe every '
+    'character as the reader sees them when they first appear: the name, '
+    'the sex and the rank they show then. If the chapter later reveals '
+    'who someone really is, that they are in disguise, guilty, or about '
+    'to die, say it only in the summary, never in "notes", and never use '
+    'what you may know of the rest of the book or of the series.\n\n')
+
 # The report on a chapter, asked before it is translated and from its
 # source alone: a summary for the chapters that follow, the names the
 # chapter introduces with the rendering each is to have, and (see
@@ -181,6 +194,7 @@ DEFAULT_NOVEL_CONTEXT_SOURCE_PROMPT = (
     'unread. Never list the same name twice, and never list a name '
     'that is already known. Use an empty list when there are none.\n\n'
     '{address}'
+    + DEFAULT_NOVEL_DISCRETION_PROMPT +
     'Write "narrative" and "summary" before "entities": a reply cut '
     'short must still carry the summary.\n\n'
     'Chapter {chapter_num}: "{chapter_title}"\n\n'
@@ -223,6 +237,104 @@ DEFAULT_NOVEL_ADDRESS_PROMPT = (
     'or vary a form already settled. Hard limit: {max_address} items, '
     'the main characters first. Write "address" after "summary" and '
     'before "entities".\n\n')
+
+# Added to the request above when the book is read ahead: the pairs are
+# judged again on the whole book, from what is written here while the
+# chapter was in front of the reader.
+DEFAULT_NOVEL_BOND_PROMPT = (
+    'Each item also has "bond", written before "form": what the listener '
+    'is to the speaker in this chapter, in one to four words, such as '
+    '"close friend", "sister", "master", "customer, never met before". '
+    'Take it from how they behave and from what the text calls them, not '
+    'from their rank alone.\n\n')
+
+# Asked once, when the whole book has been read ahead (see
+# ``lib.novel.reading``), in two requests. The first shows none of the
+# forms the readings noted: a model that sees the polite form of today in
+# a list repeats it, whatever the period. Only forms are read in the
+# answers, with no room for a remark: they apply from the first chapter
+# on, and anything else in them would be a spoiler.
+DEFAULT_NOVEL_PERIOD_PROMPT = (
+    'A novel is about to be translated into <tlang> for publication. '
+    'Settle its forms of address.\n\n'
+    'Answer in this order:\n'
+    '1. "period": when and where the story takes place, in a few words.\n'
+    '2. "options": every form of address <tlang> has or had for one '
+    'person, with the period and the kind of story each suits in '
+    'fiction.\n'
+    '3. "polite": of those, the polite one a novel set in that period '
+    'uses.\n'
+    '4. "familiar": the familiar one.\n\n'
+    'Reply with one JSON object and nothing else:\n'
+    '{"period": "...", "options": [{"form": "...", "suits": "..."}], '
+    '"polite": "...", "familiar": "..."}\n'
+    'A form is one word or two, the pronoun or the level of politeness as '
+    '<tlang> names it: no titles and no remarks.\n\n'
+    'How the book is written:\n{style}\n\n'
+    'How it begins:\n{opening}\n\n'
+    'Already decided, not to be changed:\n{fixed}')
+
+DEFAULT_NOVEL_SETTLE_PROMPT = (
+    'A novel is about to be translated into <tlang> for publication. Its '
+    'forms of address are settled: the polite one is "{polite}", the '
+    'familiar one "{familiar}". Say which one each character uses with '
+    'the other.\n\n'
+    'Close friends use the familiar form with each other, both ways, and '
+    'so do brothers and sisters, husband and wife, lovers; a master uses '
+    'it to a servant, an adult to a child or a boy. Everybody else uses '
+    'the polite one: to a superior, a stranger, a colleague who is no '
+    'friend, a customer. In brackets is what the second is to the first, '
+    'as a reader of the chapter where they first speak saw it; "later" '
+    'marks what becomes of a pair further on.\n\n'
+    'Reply with one JSON object and nothing else, one item for each '
+    'numbered pair, in order:\n'
+    '{"address": [{"n": 1, "form": "..."}]}\n\n'
+    'Who the characters are:\n{people}\n\n'
+    'How it begins:\n{opening}\n\n'
+    'Pairs:\n{pairs}')
+
+# Asked for each chapter with ``novel_find_speakers``.
+DEFAULT_NOVEL_SPEAKERS_PROMPT = (
+    'Below are numbered paragraphs of a novel. For the paragraphs listed '
+    'here, say who is speaking and to whom: {wanted}.\n\n'
+    'Work it out from the whole scene: who is present, who answered whom, '
+    'who is named or described around the words. In a conversation between '
+    'two people the lines alternate. Use the names of the list below when '
+    'the person is in it, otherwise what the text calls them. When two '
+    'people speak in one paragraph, give the one who speaks most. When '
+    'someone speaks to a group, or nobody can be told, leave "listener" '
+    'empty. Leave out a paragraph whose quotation marks hold no speech.\n\n'
+    'Reply with one JSON object and nothing else:\n'
+    '{"speech": [{"n": 12, "speaker": "Lucy", "listener": "Aslan"}]}\n\n'
+    'Names: {names}\n\n'
+    '{text}')
+
+# The two requests of a second opinion (see ``lib.novel.second``). Both ask
+# for a judgement and not for a correction: asked to correct, a model of
+# this size mends one thing and breaks another.
+DEFAULT_NOVEL_DOUBT_PROMPT = (
+    'Numbered paragraphs of a novel in <slang>, each with its translation '
+    'into <tlang>. For each paragraph rate how likely it is that the '
+    'translation has a mistake a careful reviser would correct: a wrong '
+    'meaning, an idiom taken literally, something lost or added, a wrong '
+    'gender or verb.\n'
+    '0 = surely right, 9 = surely wrong. Use the whole scale.\n'
+    'Answer with JSON only: {"items": [{"n": 12, "doubt": 3}, ...]}, one '
+    'entry per paragraph.\n\n'
+    '{text}')
+
+DEFAULT_NOVEL_CHOICE_PROMPT = (
+    'Two translations into <tlang>, A and B, of the same numbered '
+    'paragraphs of a novel in <slang>. For each paragraph say which one '
+    'is better.\n'
+    'What counts, in this order: 1. the meaning of the original is right, '
+    'idioms included, nothing added or lost; 2. the <tlang> is '
+    'grammatical, with the right gender and the right form of address; '
+    '3. it reads as if written in <tlang>.\n'
+    'Answer with JSON only: {"items": [{"n": 12, "best": "A"}, ...]}, one '
+    'entry per paragraph.\n\n'
+    '{notes}'
+    '{text}')
 
 # Asked once per book, before the first chapter, when
 # ``novel_author_style`` allows it. The answer is a translator's brief on

@@ -406,6 +406,8 @@ class ClaudeTranslate(GenAI):
             'system': self.get_system_prompt(),
             'messages': [{'role': 'user', 'content': text}]
         }
+        if not self.prompt:
+            del body['system']
         # Each of these is sent only when asked for: the current models
         # answer any of them with a 400 error.
         if self.sampling in ('temperature', 'top_p'):

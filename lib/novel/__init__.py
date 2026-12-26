@@ -38,7 +38,10 @@ with the part of the work its name says:
     prompting    the system prompt of a request
     author       the brief on how the author writes
     story        the summary, the names and the forms of address of a chapter
+    reading      the whole book read first, and who speaks to whom
     chunks       a chunk translated, or several at once
+    plain        a chunk as plain text, in the request of Hy-MT
+    second       the doubtful paragraphs translated by a second model
     calls        a request sent until its reply is worth keeping
     report       what the run costs and how its replies turned out
 

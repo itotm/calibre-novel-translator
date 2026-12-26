@@ -272,13 +272,18 @@ class ChatgptTranslate(GenAI):
             headers['Authorization'] = 'Bearer %s' % self.api_key
         return headers
 
+    def get_messages(self, text):
+        """The conversation of a request. An empty prompt is no system
+        message at all: a model made to work without one (Hy-MT) reads
+        an empty one as something said."""
+        prompt = self.get_prompt()
+        system = [{'role': 'system', 'content': prompt}] if prompt else []
+        return system + [{'role': 'user', 'content': text}]
+
     def get_body(self, text):
         body: dict[str, Any] = {
             'model': self.model,
-            'messages': [
-                {'role': 'system', 'content': self.get_prompt()},
-                {'role': 'user', 'content': text}
-            ],
+            'messages': self.get_messages(text),
         }
         if not getattr(self, 'model_in_body', True):
             del body['model']
@@ -287,6 +292,7 @@ class ChatgptTranslate(GenAI):
         sampling_value = getattr(self, self.sampling)
         body.update({self.sampling: sampling_value})
         self.apply_reasoning_effort(body)
+        self.apply_confidence(body)
         return json.dumps(body)
 
     def apply_reasoning_effort(self, body):
@@ -298,6 +304,11 @@ class ChatgptTranslate(GenAI):
         """
         if self.reasoning_effort and self.reasoning_effort != 'default':
             body['reasoning_effort'] = self.reasoning_effort
+        return body
+
+    def apply_confidence(self, body):
+        if self.ask_confidence and self.gives_confidence:
+            body['logprobs'] = True
         return body
 
     def get_body_for_structured(self, text, schema=None):
@@ -322,10 +333,7 @@ class ChatgptTranslate(GenAI):
         """
         body: dict[str, Any] = {
             'model': self.model,
-            'messages': [
-                {'role': 'system', 'content': self.get_prompt()},
-                {'role': 'user', 'content': text}
-            ],
+            'messages': self.get_messages(text),
             'stream': True,           # keep streaming to avoid client-timeout
         }
         if not getattr(self, 'model_in_body', True):
@@ -333,6 +341,7 @@ class ChatgptTranslate(GenAI):
         sampling_value = getattr(self, self.sampling)
         body.update({self.sampling: sampling_value})
         self.apply_reasoning_effort(body)
+        self.apply_confidence(body)
         if schema:
             body['response_format'] = {
                 'type': 'json_schema',
@@ -366,6 +375,23 @@ class ChatgptTranslate(GenAI):
     #: is not always the one asked for. None until a reply says.
     last_service_tier = None
 
+    #: Whether the server can be asked how sure the model was of each
+    #: word (``logprobs``), whether it is to be, and what the last reply
+    #: said: ``[(text, logprob)]``.
+    gives_confidence = True
+    ask_confidence = False
+    last_confidence = None
+
+    def _note_confidence(self, choice):
+        logprobs = choice.get('logprobs')
+        content = logprobs.get('content') \
+            if isinstance(logprobs, dict) else None
+        for item in content if isinstance(content, list) else ():
+            if isinstance(item, dict) and isinstance(
+                    item.get('logprob'), (int, float)):
+                self.last_confidence.append(
+                    (str(item.get('token') or ''), item['logprob']))
+
     def _note_reply(self, data, choice=None):
         """Record the finish reason, the provider, the id, the usage and
         the service tier a reply carries."""
@@ -388,6 +414,8 @@ class ChatgptTranslate(GenAI):
                 'cost': usage.get('cost'),
             }
         if isinstance(choice, dict):
+            if self.ask_confidence and self.last_confidence is not None:
+                self._note_confidence(choice)
             reason = choice.get('finish_reason') \
                 or choice.get('native_finish_reason')
             if reason:
@@ -401,6 +429,7 @@ class ChatgptTranslate(GenAI):
         self.last_generation_id = None
         self.last_usage = None
         self.last_service_tier = None
+        self.last_confidence = []
         # Parse JSON response with robust schema handling
         try:
             data = json.loads(response)
@@ -454,6 +483,7 @@ class ChatgptTranslate(GenAI):
         self.last_generation_id = None
         self.last_usage = None
         self.last_service_tier = None
+        self.last_confidence = []
         while True:
             try:
                 raw = response.readline()

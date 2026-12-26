@@ -345,4 +345,30 @@ def starting_points():
          'novel_glossary_chapter_max_entries': 20,
          'novel_author_style': 'off'},
         group='model'))
+    # The same translator with a general model beside it, on the same
+    # server (llama-swap, or llama.cpp with more than one model): that
+    # one reads the chapter and names both, this one gets the short
+    # request it was trained on. The whole chapter is read for the
+    # report, which is where the forms of address come from. 1000 tokens
+    # a chunk once the reserve is off: 3340 - 1500 - 600 - 3 * 80.
+    points.append(StartingPoint(
+        _('Hy-MT with a second model that reads the chapters'),
+        ChatgptTranslate.name,
+        {'provider': 'custom',
+         'endpoint': 'http://localhost:8080/v1/chat/completions',
+         'temperature': 0.7,
+         'request_timeout': 3600.0},
+        {'novel_request_format': 'hy_mt',
+         'novel_chunk_tokens': 3340,
+         'novel_max_paragraphs_per_chunk': 15,
+         'novel_overlap_paragraphs': 3,
+         'novel_reply_max_tokens': 4096,
+         'novel_context_effort': 'medium',
+         # A translator that only translates needs to be told which
+         # "you" the period calls for and who is speaking.
+         'novel_read_first': True,
+         'novel_find_speakers': True,
+         'novel_context_tokens': 1500,
+         'novel_summary_input_max_chars': 75000},
+        group='model'))
     return points

@@ -12,6 +12,8 @@ in the system prompt of every single request. It is deliberately not
 persisted: the same book yields the same counts, so recomputing on a resumed
 run gives the same rule.
 """
+import re
+
 from .text import model_text
 
 
@@ -198,6 +200,18 @@ def _dialogue_pair(mark):
     return mark, mark
 
 
+def has_speech(text):
+    """Whether a source paragraph has direct speech in it: it opens with a
+    dash, or holds a pair of marks that is not an apostrophe."""
+    head = (text or '').lstrip()
+    if len(head) > 1 and head[0] in DIALOGUE_DASHES \
+            and head[1] not in DIALOGUE_DASHES:
+        return True
+    # A straight single quote opens speech when it opens a word.
+    return any(mark in head for mark, _pair, _name in DIALOGUE_MARKS) \
+        or bool(re.search(r"(?:^|[\s(—–])'\w", head))
+
+
 def dialogue_convention_style(key):
     """The style dict of a convention in ``DIALOGUE_CONVENTIONS``, in
     the shape :func:`detect_dialogue_style` returns, or None."""
@@ -249,3 +263,23 @@ def dialogue_instruction(style):
         'to use, and never switch to another set of marks partway '
         'through.'))
     return ' '.join(parts)
+
+
+def dialogue_task(style):
+    """The convention of :func:`dialogue_instruction` in one line."""
+    if not style:
+        return ''
+    parts = []
+    if style.get('primary'):
+        pair, _name = _dialogue_pair(style['primary'])
+        parts.append(model_text('Put direct speech between {} and {}').format(
+            *pair.split('…')))
+    if style.get('nested'):
+        pair, _name = _dialogue_pair(style['nested'])
+        parts.append(model_text(
+            'a quotation inside it between {} and {}').format(
+                *pair.split('…')))
+    if style.get('dash'):
+        parts.append(model_text(
+            'a line of dialogue that opens with a dash keeps the dash'))
+    return '; '.join(parts)

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Novel Translator\n"
 "Report-Msgid-Bugs-To: https://github.com/itotm/calibre-plugin-ebook-translator/issues\n"
-"POT-Creation-Date: 2026-12-10 18:39+0000\n"
+"POT-Creation-Date: 2026-12-26 15:05+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language: \n"
 "MIME-Version: 1.0\n"
@@ -140,79 +140,79 @@ msgstr ""
 msgid "Total: {}"
 msgstr ""
 
-#: components/engine.py:80
+#: components/engine.py:81
 msgid "A model name"
 msgstr ""
 
-#: components/engine.py:91
+#: components/engine.py:92
 msgid ""
 "What the provider says about the selected model. The reply limit is the one that matters most here: a chunk is answered with a translation about as long as the chunk itself, so it is what a request can be sized against.\n"
 "\n"
 "Shown for engines whose model listing publishes the figures (OpenRouter today), and only after the list has been fetched."
 msgstr ""
 
-#: components/engine.py:157
+#: components/engine.py:158
 msgid "Fetching..."
 msgstr ""
 
-#: components/engine.py:274
+#: components/engine.py:275
 msgid "Translating..."
 msgstr ""
 
-#: components/engine.py:309
+#: components/engine.py:311
 msgid "Test Translation Engine"
 msgstr ""
 
-#: components/engine.py:88 components/engine.py:137
+#: components/engine.py:89 components/engine.py:138
 msgid "Fetch models"
 msgstr ""
 
-#: components/engine.py:137
+#: components/engine.py:138
 msgid "Refresh"
 msgstr ""
 
-#: components/engine.py:176
+#: components/engine.py:177
 msgid "Can't fetch model list"
 msgstr ""
 
-#: components/engine.py:176
+#: components/engine.py:177
 msgid "Can't fetch model list, please check and try again."
 msgstr ""
 
-#: components/engine.py:197
+#: components/engine.py:198
 msgid "The provider says nothing about this model."
 msgstr ""
 
-#: components/engine.py:202 lib/novel/probe.py:98
+#: components/engine.py:203 lib/novel/probe.py:99
 msgid "not stated"
 msgstr ""
 
-#: components/engine.py:349 ui.py:81
+#: components/engine.py:351 ui.py:81
 msgid "Translate"
 msgstr ""
 
-#: components/engine.py:354
+#: components/engine.py:356
 msgid "Usage: checking..."
 msgstr ""
 
-#: components/engine.py:152
+#: components/engine.py:153
 msgid "You need to provide an API key to proceed."
 msgstr ""
 
-#: components/engine.py:203
+#: components/engine.py:204
 msgid ""
 "Context: {context} tokens · longest reply: {output} tokens · JSON schema: {json}"
 msgstr ""
 
-#: components/engine.py:208
+#: components/engine.py:209
 msgid "yes"
 msgstr ""
 
-#: components/engine.py:209
+#: components/engine.py:210
 msgid "no"
 msgstr ""
 
-#: components/engine.py:365
+#: components/engine.py:367
 msgid "Usage: {}"
 msgstr ""
 
@@ -232,7 +232,7 @@ msgstr ""
 msgid "on"
 msgstr ""
 
-#: components/settings_form.py:42
+#: components/settings_form.py:42 engines/anthropic.py:138
 msgid "off"
 msgstr ""
 
@@ -257,58 +257,97 @@ msgstr ""
 msgid "\"{}\" is not a JSON object."
 msgstr ""
 
-#: engines/anthropic.py:64 engines/openai.py:150
+#: engines/anthropic.py:115 engines/openai.py:150
 msgid "Endpoint"
 msgstr ""
 
-#: engines/anthropic.py:65
+#: engines/anthropic.py:116
 msgid "The address of the Messages API."
 msgstr ""
 
-#: engines/anthropic.py:67 engines/anthropic.py:74 engines/gemini.py:49 engines/genai.py:80 engines/genai.py:88 engines/openai.py:156 engines/openai.py:163 engines/openrouter.py:273 engines/openrouter.py:281 engines/openrouter.py:289
+#: engines/anthropic.py:118 engines/anthropic.py:128 engines/gemini.py:49 engines/genai.py:80 engines/genai.py:88 engines/openai.py:156 engines/openai.py:163 engines/openrouter.py:273 engines/openrouter.py:281 engines/openrouter.py:289
 msgid "Sampling"
 msgstr ""
 
-#: engines/anthropic.py:70 engines/openai.py:159
+#: engines/anthropic.py:122
 msgid ""
-"Which of the two goes with the request: providers ask for one or the other, not both."
+"Which of the two goes with the request, if any. Neither by default: Claude models since Opus 4.7 refuse both with an error. Older models take one or the other, not both."
 msgstr ""
 
-#: engines/anthropic.py:76 engines/gemini.py:51
-msgid "Keep only the K most likely tokens."
+#: engines/anthropic.py:129
+msgid "not sent"
 msgstr ""
 
-#: engines/anthropic.py:78
+#: engines/anthropic.py:130
+msgid ""
+"Keep only the K most likely tokens. Not sent by default: Claude models since Opus 4.7 refuse it with an error."
+msgstr ""
+
+#: engines/anthropic.py:135 engines/openai.py:171 engines/openrouter.py:206 engines/openrouter.py:222 engines/openrouter.py:230
+msgid "Reasoning"
+msgstr ""
+
+#: engines/anthropic.py:140
+msgid ""
+"How much the model thinks before it translates.\n"
+"\n"
+"- off, the default: no thinking. Translation is not a reasoning task, and thinking is billed as output and eats into the room left for the translation. Models that cannot turn it off (Opus 5.5, Fable, Mythos) are sent the lowest effort instead.\n"
+"- Default: send nothing and let the model decide; the current models think by default.\n"
+"- low ... max: sent as \"output_config.effort\". Older models (Sonnet 4.5, Haiku 4.5 and before) refuse it."
+msgstr ""
+
+#: engines/anthropic.py:152
+msgid "Refusals"
+msgstr ""
+
+#: engines/anthropic.py:153
+msgid "Retry on the recommended model"
+msgstr ""
+
+#: engines/anthropic.py:154
+msgid ""
+"When the model declines a passage, have Anthropic retry it at once on the model it recommends for that kind of refusal (\"fallbacks\": \"default\", a beta), instead of returning an empty chunk. On by default: the current models run safety classifiers that can decline a passage of a novel. Sent only to the models that take it; the retry is billed at the rates of the model that serves it. Turn it off on a server that does not know the beta."
+msgstr ""
+
+#: engines/anthropic.py:165
 msgid "Longest reply (tokens)"
 msgstr ""
 
-#: engines/anthropic.py:79
+#: engines/anthropic.py:166
 msgid "Sized for the model"
 msgstr ""
 
-#: engines/anthropic.py:80
+#: engines/anthropic.py:167
 msgid ""
 "The longest reply a request may carry. The API insists on the figure and stops the reply dead at it, and the chunks are sized against it. 0 takes what the model allows."
 msgstr ""
 
-#: engines/anthropic.py:68 engines/openai.py:157
+#: engines/anthropic.py:119
+msgid "send neither"
+msgstr ""
+
+#: engines/anthropic.py:120 engines/openai.py:157
 msgid "send temperature"
 msgstr ""
 
-#: engines/anthropic.py:69 engines/openai.py:158
+#: engines/anthropic.py:121 engines/openai.py:158
 msgid "send top_p"
 msgstr ""
 
-#: engines/anthropic.py:245 engines/base.py:221 engines/gemini.py:164 engines/openai.py:466
+#: engines/anthropic.py:493 engines/base.py:228 engines/gemini.py:164 engines/openai.py:496
 msgid "Can not parse returned response. Raw data: {}"
 msgstr ""
 
-#: engines/anthropic.py:260
+#: engines/anthropic.py:508
 msgid "Invalid event type received: {}"
 msgstr ""
 
-#: engines/anthropic.py:276
+#: engines/anthropic.py:524
 msgid "Error received: {}"
+msgstr ""
+
+#: engines/anthropic.py:137 engines/openai.py:173 engines/openrouter.py:49 lib/book_translations.py:298 lib/settings.py:431 novel.py:747
+msgid "Default"
 msgstr ""
 
 #: engines/base.py:30 preset_page.py:217
@@ -345,6 +384,14 @@ msgstr ""
 msgid "A correct key format \"{}\" is required."
 msgstr ""
 
+#: engines/base.py:224
+msgid "The server refused the request: {}"
+msgstr ""
+
+#: engines/gemini.py:51
+msgid "Keep only the K most likely tokens."
+msgstr ""
+
 #: engines/genai.py:82 engines/openai.py:165
 msgid ""
 "How freely the model picks its words. Low on purpose: translation wants fidelity, not variety, and a low value keeps names and terms steady over a book. Raise it if the prose comes out flat."
@@ -373,8 +420,9 @@ msgid ""
 "The address of the chat-completions API. The API keys below belong to its server: on another server, other keys."
 msgstr ""
 
-#: engines/openai.py:171 engines/openrouter.py:206 engines/openrouter.py:222 engines/openrouter.py:230
-msgid "Reasoning"
+#: engines/openai.py:159
+msgid ""
+"Which of the two goes with the request: providers ask for one or the other, not both."
 msgstr ""
 
 #: engines/openai.py:175
@@ -386,17 +434,13 @@ msgid ""
 "- minimal/low/medium/high: spend reasoning tokens on purpose. Models without reasoning support ignore the field."
 msgstr ""
 
-#: engines/openai.py:430
+#: engines/openai.py:459
 msgid ""
 "Can not parse returned response. Raw data: {}\n"
 "Error: {}"
 msgstr ""
 
-#: engines/openai.py:173 engines/openrouter.py:49 lib/book_translations.py:298 novel.py:747
-msgid "Default"
-msgstr ""
-
-#: engines/openai.py:485 engines/openrouter.py:861
+#: engines/openai.py:515 engines/openrouter.py:861
 msgid "Error: {}"
 msgstr ""
 
@@ -807,161 +851,178 @@ msgstr ""
 msgid "; works it names: {}"
 msgstr ""
 
-#: lib/novel/calls.py:136
+#: lib/novel/calls.py:137
 msgid "request"
 msgstr ""
 
-#: lib/novel/calls.py:214
+#: lib/novel/calls.py:215
 msgid "Giving up after {} attempts. Last error: {}"
 msgstr ""
 
-#: lib/novel/calls.py:219
+#: lib/novel/calls.py:220
 msgid ""
 "The requests ask for the flex service tier, which fails instead of falling back when there is no flex capacity: try again later, or translate the book with the default tier."
 msgstr ""
 
-#: lib/novel/calls.py:237
+#: lib/novel/calls.py:238
 msgid ""
 "{label}: the reply covered {found} of {asked} paragraphs (numbers kept: {numbers})."
 msgstr ""
 
-#: lib/novel/calls.py:70
+#: lib/novel/calls.py:71
 msgid "disabled by user setting"
 msgstr ""
 
-#: lib/novel/calls.py:146 lib/novel/calls.py:351 lib/novel/calls.py:159 lib/novel/calls.py:171 lib/novel/translator.py:521 lib/novel/translator.py:260 novel.py:213
+#: lib/novel/calls.py:147 lib/novel/calls.py:355 lib/novel/calls.py:160 lib/novel/calls.py:172 lib/novel/reading.py:168 lib/novel/second.py:224 lib/novel/translator.py:561 lib/novel/translator.py:284 novel.py:213
 msgid "Translation canceled."
 msgstr ""
 
-#: lib/novel/calls.py:241 lib/novel/prompting.py:129
+#: lib/novel/calls.py:242 lib/novel/prompting.py:142
 msgid "none"
 msgstr ""
 
-#: lib/novel/calls.py:303
+#: lib/novel/calls.py:307
 msgid "slipped numbers"
 msgstr ""
 
-#: lib/novel/calls.py:331
+#: lib/novel/calls.py:335
 msgid ""
 "{label}: {count} translation(s) set aside, they cannot be of their paragraph: {details}. They are asked for again."
 msgstr ""
 
-#: lib/novel/calls.py:72
+#: lib/novel/calls.py:73
 msgid "engine does not advertise support"
 msgstr ""
 
-#: lib/novel/calls.py:74
+#: lib/novel/calls.py:75
 msgid "unknown"
 msgstr ""
 
-#: lib/novel/calls.py:148
+#: lib/novel/calls.py:149
 msgid "  -> {}: sent {} chars (~{} tokens), waiting for the model..."
 msgstr ""
 
-#: lib/novel/calls.py:234
+#: lib/novel/calls.py:235
 msgid "a reply covering {} of {} paragraphs"
 msgstr ""
 
-#: lib/novel/calls.py:245
+#: lib/novel/calls.py:246
 msgid "Generation id: {}."
 msgstr ""
 
-#: lib/novel/calls.py:251
+#: lib/novel/calls.py:252
 msgid "It begins: {}"
 msgstr ""
 
-#: lib/novel/calls.py:311
+#: lib/novel/calls.py:315
 msgid "a reply wrong in {} of {} paragraphs"
 msgstr ""
 
-#: lib/novel/calls.py:62
+#: lib/novel/calls.py:63
 msgid ""
 "Output format: structured JSON (engine={eng}, capability={cap}, setting={s}). Chunks can safely hold more paragraphs than with text markers."
 msgstr ""
 
-#: lib/novel/calls.py:75
+#: lib/novel/calls.py:76
 msgid ""
 "Output format: text markers [N] (engine={eng}, capability={cap}, setting={s}, reason={reason})."
 msgstr ""
 
-#: lib/novel/calls.py:161
+#: lib/novel/calls.py:162
 msgid "  <- {}: {} chars (~{} tokens) in {}s{}."
 msgstr ""
 
-#: lib/novel/calls.py:293
+#: lib/novel/calls.py:297
 msgid ""
 "{label}: the reply numbers slipped from paragraph {first} on; {count} translation(s) moved back under their paragraph, by up to {furthest} place(s), and {left} left out. The model or the provider is not reliable at this size."
 msgstr ""
 
-#: lib/novel/calls.py:206
+#: lib/novel/calls.py:207
 msgid "Request failed after {}s (attempt {}/{}): {}"
 msgstr ""
 
-#: lib/novel/calls.py:182
+#: lib/novel/calls.py:183
 msgid ""
 "{label}: no provider takes every parameter of the request ({error}). Asking again without requiring them."
 msgstr ""
 
-#: lib/novel/calls.py:197
+#: lib/novel/calls.py:198
 msgid "{label}: rate limited ({error}); trying again in {delay}s."
 msgstr ""
 
-#: lib/novel/chunks.py:93 lib/novel/chunks.py:349
+#: lib/novel/chunks.py:99 lib/novel/chunks.py:357 lib/novel/plain.py:195
 msgid "chapter {} chunk {}/{}"
 msgstr ""
 
-#: lib/novel/chunks.py:166
+#: lib/novel/chunks.py:172
 msgid ", asked for in {} requests"
 msgstr ""
 
-#: lib/novel/chunks.py:268
+#: lib/novel/chunks.py:274
 msgid ""
 "The reply numbered its paragraphs from 1 instead of keeping the numbers it was given; matched them by order."
 msgstr ""
 
-#: lib/novel/chunks.py:115
+#: lib/novel/chunks.py:121
 msgid "Alignment retry {}: {} missing markers{}."
 msgstr ""
 
-#: lib/novel/chunks.py:133
+#: lib/novel/chunks.py:139
 msgid "{}, alignment retry {}"
 msgstr ""
 
-#: lib/novel/chunks.py:148
+#: lib/novel/chunks.py:154 lib/novel/plain.py:246
 msgid "Warning: {} paragraph(s) missing after retries: {}"
 msgstr ""
 
-#: lib/novel/chunks.py:276
+#: lib/novel/chunks.py:282
 msgid ""
 "Incomplete JSON reply ({} chars): recovered {}/{} paragraph(s), missing {}. They are requested again right away, which costs one small extra call. Only if whole chapters keep coming back short is the model hitting its output limit -- lower the paragraphs-per-chunk cap then."
 msgstr ""
 
-#: lib/novel/chunks.py:371
+#: lib/novel/chunks.py:379
 msgid "Structured retry {}: {} missing entries{}."
 msgstr ""
 
-#: lib/novel/chunks.py:390
+#: lib/novel/chunks.py:398
 msgid "{}, JSON retry {}"
 msgstr ""
 
-#: lib/novel/chunks.py:411
+#: lib/novel/chunks.py:419
 msgid ""
 "Structured path could not resolve {} paragraph(s); falling back to text markers for those."
 msgstr ""
 
-#: lib/novel/chunks.py:429
+#: lib/novel/chunks.py:437
 msgid "Warning: {} paragraph(s) missing after all retries: {}"
 msgstr ""
 
-#: lib/novel/probe.py:129
+#: lib/novel/plain.py:191
+msgid ""
+"Request format: Hy-MT, plain text without a system prompt. The translation prompt and the author brief are not sent with it."
+msgstr ""
+
+#: lib/novel/plain.py:217
+msgid "{}: the {} paragraphs asked for cannot be told apart in the reply{}."
+msgstr ""
+
+#: lib/novel/plain.py:221
+msgid "; asking again in two halves"
+msgstr ""
+
+#: lib/novel/plain.py:242
+msgid "{}, retry {}"
+msgstr ""
+
+#: lib/novel/probe.py:130
 msgid "Translations:"
 msgstr ""
 
-#: lib/novel/probe.py:134
+#: lib/novel/probe.py:135
 msgid "Log:"
 msgstr ""
 
-#: lib/novel/probe.py:117
+#: lib/novel/probe.py:118
 msgid "Numbers and content: aligned, every check passed."
 msgstr ""
 
@@ -978,18 +1039,14 @@ msgid "Output format: {}"
 msgstr ""
 
 #: lib/novel/probe.py:88
-msgid "structured JSON"
+msgid "plain text (Hy-MT)"
 msgstr ""
 
-#: lib/novel/probe.py:89
-msgid "text markers"
-msgstr ""
-
-#: lib/novel/probe.py:111
+#: lib/novel/probe.py:112
 msgid "Time: {}s"
 msgstr ""
 
-#: lib/novel/probe.py:115
+#: lib/novel/probe.py:116
 msgid "Paragraphs back: {} of {}"
 msgstr ""
 
@@ -997,59 +1054,106 @@ msgstr ""
 msgid "Model: {}"
 msgstr ""
 
-#: lib/novel/probe.py:92
+#: lib/novel/probe.py:89
+msgid "structured JSON"
+msgstr ""
+
+#: lib/novel/probe.py:90
+msgid "text markers"
+msgstr ""
+
+#: lib/novel/probe.py:93
 msgid "Provider: {}"
 msgstr ""
 
-#: lib/novel/probe.py:97
+#: lib/novel/probe.py:98
 msgid "Service tier: {} (asked for: {})"
 msgstr ""
 
-#: lib/novel/probe.py:101
+#: lib/novel/probe.py:102
 msgid "Finish reason: {}"
 msgstr ""
 
-#: lib/novel/probe.py:104
+#: lib/novel/probe.py:105
 msgid "Generation id: {}"
 msgstr ""
 
-#: lib/novel/probe.py:108
+#: lib/novel/probe.py:109
 msgid "Last reply: {} in + {} out tokens{}"
 msgstr ""
 
-#: lib/novel/probe.py:113
+#: lib/novel/probe.py:114
 msgid "Failed: {}"
 msgstr ""
 
-#: lib/novel/probe.py:119
+#: lib/novel/probe.py:120
 msgid ""
 "Numbers and content: NOT reliable -- {} paragraph(s) never came back right, even after the retries. Do not send a book to this model on this provider."
 msgstr ""
 
-#: lib/novel/probe.py:126
+#: lib/novel/probe.py:127
 msgid "Requests needed: {} (retries were necessary)."
 msgstr ""
 
-#: lib/novel/probe.py:132
+#: lib/novel/probe.py:133
 msgid "(missing)"
 msgstr ""
 
-#: lib/novel/prompting.py:97
+#: lib/novel/prompting.py:108
 msgid "Dialogue punctuation: using the rule from the settings."
 msgstr ""
 
-#: lib/novel/prompting.py:115
+#: lib/novel/prompting.py:128
 msgid "Dialogue punctuation: the source shows no convention to follow."
 msgstr ""
 
-#: lib/novel/prompting.py:122
+#: lib/novel/prompting.py:135
 msgid ""
 "Dialogue punctuation read off the source: {primary}, the choice of {votes} of the {voters} chapter(s) that show one (counts: {counts}; paragraphs opening with a dash: {dash}). Every chapter will be asked to use it."
 msgstr ""
 
-#: lib/novel/prompting.py:103
+#: lib/novel/prompting.py:115
 msgid ""
 "Dialogue punctuation as set in the settings: {}. Every chapter will be asked to use it."
+msgstr ""
+
+#: lib/novel/reading.py:198
+msgid "The book is read."
+msgstr ""
+
+#: lib/novel/reading.py:158
+msgid ""
+"Reading the book first: {} chapter(s) to read before the translation starts."
+msgstr ""
+
+#: lib/novel/reading.py:281
+msgid ""
+"Forms of address judged on the whole book: {} pair(s), polite \"{}\", familiar \"{}\"."
+msgstr ""
+
+#: lib/novel/reading.py:315
+msgid "forms of address of the whole book"
+msgstr ""
+
+#: lib/novel/reading.py:400
+msgid "Who speaks to whom: found for {} of {} paragraphs of dialogue."
+msgstr ""
+
+#: lib/novel/reading.py:169
+msgid "Reading chapter {} ({} of {})..."
+msgstr ""
+
+#: lib/novel/reading.py:271
+msgid ""
+"The forms of address could not be judged on the whole book: {}. The ones of each chapter are used."
+msgstr ""
+
+#: lib/novel/reading.py:379
+msgid "who speaks in chapter {}"
+msgstr ""
+
+#: lib/novel/reading.py:382
+msgid "Who speaks to whom was not found: {}"
 msgstr ""
 
 #: lib/novel/replies.py:99
@@ -1231,6 +1335,35 @@ msgstr ""
 msgid "excluded from the current run"
 msgstr ""
 
+#: lib/novel/second.py:203
+msgid ""
+"Second opinion: the server does not say how sure the model was of its words; the model that reads the chapters is asked for its doubts instead."
+msgstr ""
+
+#: lib/novel/second.py:213
+msgid "Second opinion: {} of {} paragraphs go to {}."
+msgstr ""
+
+#: lib/novel/second.py:246
+msgid "Second opinion: {} of {} paragraphs replaced."
+msgstr ""
+
+#: lib/novel/second.py:164
+msgid "doubts about chapter {}"
+msgstr ""
+
+#: lib/novel/second.py:279
+msgid "choice in chapter {}"
+msgstr ""
+
+#: lib/novel/second.py:137
+msgid "{} failed: {}"
+msgstr ""
+
+#: lib/novel/second.py:237
+msgid "Second opinion failed: {}"
+msgstr ""
+
 #: lib/novel/sizing.py:96
 msgid "the cap in the settings"
 msgstr ""
@@ -1265,232 +1398,240 @@ msgid ""
 "Reply room: each chunk asks the model for {} times its source plus {} tokens, capped at {} tokens (novel_reply_max_tokens)."
 msgstr ""
 
-#: lib/novel/story.py:410
+#: lib/novel/story.py:496
 msgid "summary + glossary of chapter {}, from the source"
 msgstr ""
 
-#: lib/novel/story.py:444
+#: lib/novel/story.py:530
 msgid ""
 "The reply carried the glossary but no summary; asking for the summary on its own."
 msgstr ""
 
-#: lib/novel/story.py:245
+#: lib/novel/story.py:329
 msgid ""
 "Summary of chapter {} came back {} chars long, well past the {} it was asked for; stored the first {} chars so it does not crowd out the context of the chapters that follow."
 msgstr ""
 
-#: lib/novel/story.py:311
+#: lib/novel/story.py:395
 msgid "Glossary extraction: could not parse JSON, skipping."
 msgstr ""
 
-#: lib/novel/story.py:203
+#: lib/novel/story.py:287
 msgid "Summary input truncated: {} -> {} chars."
 msgstr ""
 
-#: lib/novel/story.py:220
+#: lib/novel/story.py:304
 msgid "summary of chapter {}"
 msgstr ""
 
-#: lib/novel/story.py:322
+#: lib/novel/story.py:406
 msgid ""
 "Glossary: {} of the {} entries returned for chapter {} were already known and were dropped."
 msgstr ""
 
-#: lib/novel/story.py:328
+#: lib/novel/story.py:412
 msgid ""
 "Glossary: the model listed {} new entries for chapter {} against a limit of {}; the first {} are kept (novel_glossary_chapter_max_entries)."
 msgstr ""
 
-#: lib/novel/story.py:335
+#: lib/novel/story.py:419
 msgid "Glossary: +{} new entries (chapter {})."
 msgstr ""
 
-#: lib/novel/story.py:346
+#: lib/novel/story.py:430
 msgid ""
 "Glossary prompt: listing {} of {} known entries (the ones chapter {} mentions)."
 msgstr ""
 
-#: lib/novel/story.py:537
+#: lib/novel/story.py:626
 msgid "Forms of address: {} to {} changes from \"{}\" to \"{}\" in chapter {}{}."
 msgstr ""
 
-#: lib/novel/story.py:548
+#: lib/novel/story.py:637
 msgid "Forms of address: +{} settled (chapter {})."
 msgstr ""
 
-#: lib/novel/story.py:81
+#: lib/novel/story.py:165
 msgid "Reasoning turned off for {} (novel_context_reasoning is off)."
 msgstr ""
 
-#: lib/novel/story.py:100
+#: lib/novel/story.py:184
 msgid "Reply for {} capped at {} tokens (novel_context_max_tokens)."
 msgstr ""
 
-#: lib/novel/story.py:222
+#: lib/novel/story.py:306
 msgid "Summary generation failed: {}"
 msgstr ""
 
-#: lib/novel/story.py:295
+#: lib/novel/story.py:379
 msgid ""
 "Glossary extraction: reply not terminated, recovered {} complete entries."
 msgstr ""
 
-#: lib/novel/story.py:305
+#: lib/novel/story.py:389
 msgid ""
 "Glossary extraction: JSON not usable, recovered {} entries via fallback parser."
 msgstr ""
 
-#: lib/novel/story.py:417
+#: lib/novel/story.py:503
 msgid "Summary + glossary extraction failed: {}"
 msgstr ""
 
-#: lib/novel/story.py:518
+#: lib/novel/story.py:607
 msgid ""
 "Forms of address: the report on chapter {} gives \"{}\" for {} to {}; kept \"{}\", which you set."
 msgstr ""
 
-#: lib/novel/story.py:525
+#: lib/novel/story.py:614
 msgid ""
 "Forms of address: the report on chapter {} gives \"{}\" for {} to {}; kept \"{}\", settled in chapter {}."
 msgstr ""
 
-#: lib/novel/translator.py:241
+#: lib/novel/translator.py:259
 msgid "Starting."
 msgstr ""
 
-#: lib/novel/translator.py:276 novel.py:220
+#: lib/novel/translator.py:300 novel.py:220
 msgid "Translation completed."
 msgstr ""
 
-#: lib/novel/translator.py:459
+#: lib/novel/translator.py:499
 msgid "unlimited"
 msgstr ""
 
-#: lib/novel/translator.py:462
+#: lib/novel/translator.py:502
 msgid "disabled"
 msgstr ""
 
-#: lib/novel/translator.py:221
+#: lib/novel/translator.py:239
 msgid "No chapters to translate."
 msgstr ""
 
-#: lib/novel/translator.py:489
+#: lib/novel/translator.py:529
 msgid ""
 "Chunks in flight at once: the context around each chunk is the source text, the translated overlap needs the previous chunk to be done (novel_chunk_context)."
 msgstr ""
 
-#: lib/novel/translator.py:591
+#: lib/novel/translator.py:631
 msgid ""
 "Chapter {}: {} paragraph(s) could not be translated after every retry (positions {})."
 msgstr ""
 
-#: lib/novel/translator.py:600
+#: lib/novel/translator.py:640
 msgid ""
 "Going on with the next chapter, as configured: these paragraphs keep their source text."
 msgstr ""
 
-#: lib/novel/translator.py:150
+#: lib/novel/translator.py:168
 msgid ""
 "Chapter {} is not part of the story{}: its summary and glossary are discarded."
 msgstr ""
 
-#: lib/novel/translator.py:242
+#: lib/novel/translator.py:260
 msgid "Total chapters: {}"
 msgstr ""
 
-#: lib/novel/translator.py:247
+#: lib/novel/translator.py:270
 msgid "Resuming from chapter: {}"
 msgstr ""
 
-#: lib/novel/translator.py:272
+#: lib/novel/translator.py:296
 msgid "Completed {} chapter(s) in {} minutes."
 msgstr ""
 
-#: lib/novel/translator.py:282
+#: lib/novel/translator.py:306
 msgid "Chapter {}/{}: {}"
 msgstr ""
 
-#: lib/novel/translator.py:338
+#: lib/novel/translator.py:362
 msgid "  Nothing left to translate in this chapter."
 msgstr ""
 
-#: lib/novel/translator.py:418
+#: lib/novel/translator.py:458
 msgid ""
 "Chapter {} (\"{}\") stays in the original language (novel_untranslated_titles)."
 msgstr ""
 
-#: lib/novel/translator.py:463
+#: lib/novel/translator.py:503
 msgid ""
 "Split into {} chunk(s). Caps: {} tokens / {} paragraphs. Overlap: {} paragraphs."
 msgstr ""
 
-#: lib/novel/translator.py:582
+#: lib/novel/translator.py:622
 msgid ""
 "Chapter {}: {} paragraph(s) still missing; sending them again in smaller chunks."
 msgstr ""
 
-#: lib/novel/translator.py:597
+#: lib/novel/translator.py:637
 msgid ""
 "The chapter is left unfinished so that a resume asks for them again; what was translated is in the cache."
 msgstr ""
 
-#: lib/novel/translator.py:626
+#: lib/novel/translator.py:666
 msgid ""
 "Metadata, contents and front matter: {} of {} paragraphs to translate."
 msgstr ""
 
-#: lib/novel/translator.py:669
+#: lib/novel/translator.py:709
 msgid "Chapter {}/{} done, {}% of the text."
 msgstr ""
 
-#: lib/novel/translator.py:236
+#: lib/novel/translator.py:254
 msgid "Nothing to do (progress={}, chapters={})."
 msgstr ""
 
-#: lib/novel/translator.py:244
+#: lib/novel/translator.py:262
+msgid "Model that reads the chapters: {}"
+msgstr ""
+
+#: lib/novel/translator.py:265
+msgid "Model that judges: {}"
+msgstr ""
+
+#: lib/novel/translator.py:267
 msgid "Model reply limit: {} tokens."
 msgstr ""
 
-#: lib/novel/translator.py:288
+#: lib/novel/translator.py:312
 msgid "  Structure: {} page(s), {} paragraphs, {} chars. page_ids: {}"
 msgstr ""
 
-#: lib/novel/translator.py:299
+#: lib/novel/translator.py:323
 msgid "Chapter {} has no translatable content, skipping."
 msgstr ""
 
-#: lib/novel/translator.py:310
+#: lib/novel/translator.py:334
 msgid ""
 "Chapter {} is front matter by its title: translated, but no summary or glossary is asked for it (novel_front_matter_titles)."
 msgstr ""
 
-#: lib/novel/translator.py:402
+#: lib/novel/translator.py:442
 msgid ""
 "Chapter {}: {} chars, below threshold {}. Skipping summary + glossary extraction."
 msgstr ""
 
-#: lib/novel/translator.py:408
+#: lib/novel/translator.py:448
 msgid ""
 "Chapter {} is the last one: skipping summary + glossary, nothing comes after them."
 msgstr ""
 
-#: lib/novel/translator.py:476
+#: lib/novel/translator.py:516
 msgid "  Chunk {}/{}: {} paragraphs, ~{} tokens (closed by: {})."
 msgstr ""
 
-#: lib/novel/translator.py:494
+#: lib/novel/translator.py:534
 msgid "Chunks in flight at once: {}."
 msgstr ""
 
-#: lib/novel/translator.py:648
+#: lib/novel/translator.py:688
 msgid "Summary (chapter {}): {}"
 msgstr ""
 
-#: lib/novel/translator.py:651
+#: lib/novel/translator.py:691
 msgid "Summary (chapter {}): empty response."
 msgstr ""
 
-#: lib/novel/translator.py:333
+#: lib/novel/translator.py:357
 msgid ""
 "  {} of {} paragraphs are already translated in the cache; asking the model for the remaining {}."
 msgstr ""
@@ -1499,43 +1640,51 @@ msgstr ""
 msgid "Hy-MT translation model (llama.cpp)"
 msgstr ""
 
+#: lib/presets.py:355
+msgid "Hy-MT with a second model that reads the chapters"
+msgstr ""
+
 #: lib/presets.py:64
 msgid "Unnamed"
 msgstr ""
 
-#: lib/settings.py:978
+#: lib/settings.py:1173
 msgid "Chunks"
 msgstr ""
 
-#: lib/settings.py:979
+#: lib/settings.py:1174
 msgid "Summary and glossary"
 msgstr ""
 
-#: lib/settings.py:980
+#: lib/settings.py:1175
+msgid "Second opinion"
+msgstr ""
+
+#: lib/settings.py:1176
 msgid "Replies and retries"
 msgstr ""
 
-#: lib/settings.py:981
+#: lib/settings.py:1177
 msgid "Author brief"
 msgstr ""
 
-#: lib/settings.py:982
+#: lib/settings.py:1178
 msgid "Prompt"
 msgstr ""
 
-#: lib/settings.py:985 novel.py:469 novel.py:1079 text_view.py:662
+#: lib/settings.py:1181 novel.py:469 novel.py:1079 text_view.py:662
 msgid "Chapters"
 msgstr ""
 
-#: lib/settings.py:986
+#: lib/settings.py:1182
 msgid "What the book carries along"
 msgstr ""
 
-#: lib/settings.py:987
+#: lib/settings.py:1183
 msgid "Dialogue"
 msgstr ""
 
-#: lib/settings.py:988
+#: lib/settings.py:1184
 msgid "Paragraphs"
 msgstr ""
 
@@ -1547,48 +1696,63 @@ msgstr ""
 msgid "Leave it to the model"
 msgstr ""
 
-#: lib/settings.py:157
+#: lib/settings.py:161
+msgid "Request format"
+msgstr ""
+
+#: lib/settings.py:166
+msgid ""
+"What a request for a translation looks like.\n"
+"\n"
+"\"Numbered paragraphs\" suits every general model: instructions, numbered paragraphs, and a reply that keeps the numbers.\n"
+"\n"
+"\"Hy-MT\" is the request Tencent documents for its translation models: no system prompt and no JSON, the text as it is and a few lines with the names, the forms of address and the dialogue marks it needs. Hy-MT3 30B took less than half the time with it. The paragraphs are paired by counting them; when the count is wrong the passage is asked for again in halves. Keep the chunks small: about 1000 tokens and 15 paragraphs.\n"
+"\n"
+"With it the translation prompt and the author brief do not reach the translator, and \"Structured output\" concerns only the summary and the glossary. Set \"Model that reads the chapters\" too: a model trained only to translate is poor at that part."
+msgstr ""
+
+#: lib/settings.py:191
 msgid "Chunks in flight at once"
 msgstr ""
 
-#: lib/settings.py:159
+#: lib/settings.py:193
 msgid ""
 "How many chunks of one chapter may be in flight at once.\n"
 "\n"
 "1 by default: one request at a time, each chunk reading the translation of the previous one. More than 1 sends the chunks of a chapter together, each on its own copy of the engine, and a chapter of three chunks takes about as long as its longest one. The context around each chunk is then the source text before and after it (see the next row), because the translated overlap needs the previous chunk to be done. Chapters stay one after the other whatever the value: each depends on the summary of the one before. Providers apply their own limits on concurrent requests; a rate limit is waited out as usual."
 msgstr ""
 
-#: lib/settings.py:179
+#: lib/settings.py:213
 msgid "Chunks in flight"
 msgstr ""
 
-#: lib/settings.py:180
+#: lib/settings.py:214
 msgid "Cut them to the same size"
 msgstr ""
 
-#: lib/settings.py:181
+#: lib/settings.py:215
 msgid ""
 "When chunks are in flight together, cut the chapter into chunks of about the same size instead of filling each to the cap and leaving the remainder to the last.\n"
 "\n"
 "On by default. A chapter takes as long as its longest chunk: 3637 + 1945 + 674 tokens waits for the first while the third is done in a quarter of the time, 2085 + 2085 + 2086 is done in two thirds of it. The number of chunks and the caps do not change. Sequential chunks are always filled to the cap, which is the fewest requests."
 msgstr ""
 
-#: lib/settings.py:198
+#: lib/settings.py:232
 msgid "Max tokens per chunk"
 msgstr ""
 
-#: lib/settings.py:200
+#: lib/settings.py:234
 msgid ""
 "Maximum estimated tokens per translation chunk. Together with \"Max paragraphs per chunk\" it forms a dual-cap: the chunk is closed as soon as either limit is reached.\n"
 "\n"
 "The limit that bites is not the context window but how much the model may write in one reply: it has to emit the whole chunk translated, which is as long as the chunk itself or longer. Recent hosted models allow 64k output tokens and up, while smaller and local ones often stop at 8k-16k and would truncate a large chunk mid-chapter."
 msgstr ""
 
-#: lib/settings.py:212
+#: lib/settings.py:246
 msgid "Max paragraphs per chunk"
 msgstr ""
 
-#: lib/settings.py:214
+#: lib/settings.py:248
 msgid ""
 "Maximum number of paragraphs per translation chunk. The chunk is closed as soon as either the token budget or this paragraph cap is reached, whichever comes first.\n"
 "\n"
@@ -1597,15 +1761,15 @@ msgid ""
 "Lower it to 40-80 for a small or local model, which loses markers well before a hosted one does. Set to 0 to disable and use only the token budget."
 msgstr ""
 
-#: lib/settings.py:238
+#: lib/settings.py:272
 msgid "Chunk size against the reply limit"
 msgstr ""
 
-#: lib/settings.py:239
+#: lib/settings.py:273
 msgid "Cap it with the model limit"
 msgstr ""
 
-#: lib/settings.py:240
+#: lib/settings.py:274
 msgid ""
 "Never ask for a chunk longer than the model can answer.\n"
 "\n"
@@ -1614,53 +1778,53 @@ msgid ""
 "The reply room is the lower of the limit the provider reported when the model was picked in the Model row above (known for engines that publish it, OpenRouter today) and \"Reply room per chunk\" below; a chunk carries about a 2.2th of it in source, the rest being what the translation and the JSON around it add. With neither figure, the cap above is used as it stands."
 msgstr ""
 
-#: lib/settings.py:263
+#: lib/settings.py:297
 msgid "Reply room per chunk (tokens)"
 msgstr ""
 
-#: lib/settings.py:265
+#: lib/settings.py:299
 msgid ""
 "The most a translation request may ask the model to write, in tokens, on engines that otherwise leave the figure to the provider (OpenRouter with \"max_tokens\" at 0). Left out, many providers apply 4096 and a chunk comes back cut at a third. Each chunk asks for twice its own size plus room for the JSON, up to this cap and to what the model can write. 0 sends nothing."
 msgstr ""
 
-#: lib/settings.py:280
+#: lib/settings.py:314
 msgid "Context around a chunk"
 msgstr ""
 
-#: lib/settings.py:285
+#: lib/settings.py:319
 msgid ""
 "What a chunk is shown of its surroundings, for reading only.\n"
 "\n"
 "\"The previous chunk, translated\" is the default: the last paragraphs of the previous chunk as the model rendered them, which carries its choices of wording across the boundary. Sequential only. \"The source text before and after\" shows the source paragraphs around the chunk, so it needs nothing to have been translated yet and also shows what comes next; it is what chunks in flight together use, whatever is chosen here."
 msgstr ""
 
-#: lib/settings.py:298
+#: lib/settings.py:332
 msgid "Overlap paragraphs"
 msgstr ""
 
-#: lib/settings.py:300
+#: lib/settings.py:334
 msgid ""
 "Number of already-translated paragraphs from the previous chunk to replay as context for the next chunk. Similar to the sliding-window overlap used in RAG chunking, this preserves dialogue threads, pronoun referents and stylistic continuity across chunk boundaries. The overlap paragraphs are shown to the LLM as already-translated text (do NOT retranslate), so they consume some of the token budget but do not cause double translations.\n"
 "\n"
 "Recommended: 5 for most novels; up to 10 for dense narrative with long scenes. Set to 0 to disable overlap."
 msgstr ""
 
-#: lib/settings.py:314
+#: lib/settings.py:348
 msgid "Source context paragraphs"
 msgstr ""
 
-#: lib/settings.py:316
+#: lib/settings.py:350
 msgid ""
 "How many source paragraphs before and after a chunk are shown as context, when the context is the source text.\n"
 "\n"
 "5 by default, each way. They are input tokens, the cheap kind: about a fifth more on a chunk of 50. 0 shows nothing."
 msgstr ""
 
-#: lib/settings.py:331
+#: lib/settings.py:365
 msgid "Structured output"
 msgstr ""
 
-#: lib/settings.py:337
+#: lib/settings.py:371
 msgid ""
 "How to format the LLM response for paragraph alignment.\n"
 "\n"
@@ -1671,15 +1835,15 @@ msgid ""
 "Structured output removes the marker-dropping limit, but not the model's output limit: however the response is formatted, a chunk is only translatable if the model can write the whole reply. Raise \"Max paragraphs per chunk\" past 100 only if the log shows no truncated responses."
 msgstr ""
 
-#: lib/settings.py:363
+#: lib/settings.py:397
 msgid "Prompt prefix"
 msgstr ""
 
-#: lib/settings.py:364
+#: lib/settings.py:398
 msgid "Ask the engine to cache it"
 msgstr ""
 
-#: lib/settings.py:365
+#: lib/settings.py:399
 msgid ""
 "Ask the engine to keep the prompt prefix in its cache.\n"
 "\n"
@@ -1688,201 +1852,281 @@ msgid ""
 "Only engines whose API needs an explicit cache breakpoint (Claude) read this. The ones that cache on their own (OpenAI, Gemini, DeepSeek, OpenRouter) do it either way."
 msgstr ""
 
-#: lib/settings.py:379
+#: lib/settings.py:418
+msgid "Model that reads the chapters"
+msgstr ""
+
+#: lib/settings.py:419
+msgid "The one that translates"
+msgstr ""
+
+#: lib/settings.py:420
+msgid ""
+"The model asked for the author brief, the summary, the glossary and the forms of address, by its name on the same server. Empty, the one that translates does it all.\n"
+"\n"
+"Meant for a translator that does nothing else, such as Hy-MT: a general model reads the chapter, and what it finds goes into the requests for the translation."
+msgstr ""
+
+#: lib/settings.py:429
+msgid "Its reasoning"
+msgstr ""
+
+#: lib/settings.py:435
+msgid ""
+"How much the model that reads the chapters may think, sent as \"reasoning_effort\". Only with a model of its own in the row above, and in the place of \"Reasoning on summary/glossary\" below.\n"
+"\n"
+"Default sends what the preset says. On a chapter of a medieval novel Gemma 4 26B settled on the wrong polite form without reasoning and on the right one with \"medium\", for a minute and a half more.\n"
+"\n"
+"It is for the reports. Who is speaking, the marks and the choices of a second opinion are asked for without reasoning unless this is Default: there it took five times as long and changed nothing."
+msgstr ""
+
+#: lib/settings.py:450 lib/settings.py:1137
+msgid "Its temperature"
+msgstr ""
+
+#: lib/settings.py:452
+msgid ""
+"The temperature of the model that reads the chapters. Only with a model of its own above. Low by default: a report wants what is on the page."
+msgstr ""
+
+#: lib/settings.py:458
+msgid "Before translating"
+msgstr ""
+
+#: lib/settings.py:459
+msgid "Read the whole book first"
+msgstr ""
+
+#: lib/settings.py:460
+msgid ""
+"Every chapter is read before the first one is translated, and the forms of address between the characters are judged once, on the whole book. Without it they are settled as the chapters are met, each knowing only the ones before.\n"
+"\n"
+"It costs two or three requests more for the book: the reports on the chapters are the ones asked for anyway, only earlier. The translation of a chapter still gets nothing of what the later ones reveal.\n"
+"\n"
+"Off, because the first page takes longer to come. With two models on a server that holds one at a time it also saves the switch at every chapter."
+msgstr ""
+
+#: lib/settings.py:475
+msgid "Find out who is speaking"
+msgstr ""
+
+#: lib/settings.py:476
+msgid ""
+"Before a chapter is translated, asks who speaks to whom in its lines of dialogue, and tells the translator next to the form of address of the two. A line of dialogue often names nobody, and in a language with more than one \"you\" the translator has to guess.\n"
+"\n"
+"It costs a request or more for each chapter. Off, because a large model works it out by itself."
+msgstr ""
+
+#: lib/settings.py:486
+msgid "Model that judges"
+msgstr ""
+
+#: lib/settings.py:487
+msgid "The one that reads the chapters"
+msgstr ""
+
+#: lib/settings.py:488
+msgid ""
+"The model asked who is speaking and, for a second opinion, which paragraphs are doubtful and which version is better. By its name on the same server; it takes the temperature of the model that reads the chapters.\n"
+"\n"
+"Empty, the model that reads the chapters does this too. They are two trades: of two models tried on the same chapter, the one that found twice as many mistranslated paragraphs was the one that left the two main characters out of the forms of address."
+msgstr ""
+
+#: lib/settings.py:500
 msgid "Reserved for context (tokens)"
 msgstr ""
 
-#: lib/settings.py:381
+#: lib/settings.py:502
 msgid ""
 "How much room the running context (summaries + glossary) may take. It is both the size the context block is trimmed to and the amount held back from the chunk budget.\n"
 "\n"
 "The glossary sent with a chapter now holds only the names that chapter uses, so this no longer has to cover a glossary that grows with the book. Raise it if the log shows the oldest summaries being dropped sooner than you would like."
 msgstr ""
 
-#: lib/settings.py:392
+#: lib/settings.py:513
 msgid "Summary target size (tokens)"
 msgstr ""
 
-#: lib/settings.py:394
+#: lib/settings.py:515
 msgid ""
 "How long a chapter summary is expected to be. The value is reserved in the chunk budget, and it also bounds what gets stored: a summary longer than twice this size is truncated before being saved.\n"
 "\n"
 "A summary is re-read in the prompt of every chapter that follows, so a model that answers with the whole chapter instead of a few hundred words would otherwise fill the context budget for the rest of the book."
 msgstr ""
 
-#: lib/settings.py:410
+#: lib/settings.py:531
 msgid "Longest summary kept (chars)"
 msgstr ""
 
-#: lib/settings.py:411
+#: lib/settings.py:532
 msgid "Twice the target"
 msgstr ""
 
-#: lib/settings.py:412
+#: lib/settings.py:533
 msgid ""
 "Length above which a chapter summary is cut before it is stored. A summary is read again in the prompt of every later chapter, so one that runs on is paid for until the end of the book. 0, the default, allows twice the target size above."
 msgstr ""
 
-#: lib/settings.py:427
+#: lib/settings.py:548
 msgid "Chapter text for the summary (chars)"
 msgstr ""
 
-#: lib/settings.py:429
+#: lib/settings.py:550
 msgid ""
 "How much of the chapter the report on it reads (summary, glossary, forms of address), in characters, counted from the top. The opening of a chapter is where its characters and setting are introduced; sending the whole chapter costs input tokens the answer does not need. 0 sends it whole."
 msgstr ""
 
-#: lib/settings.py:438
+#: lib/settings.py:559
 msgid "Glossary max entries"
 msgstr ""
 
-#: lib/settings.py:440
+#: lib/settings.py:561
 msgid ""
 "How many names the glossary of a book may hold. Past it the oldest entries make room for the new ones."
 msgstr ""
 
-#: lib/settings.py:449
+#: lib/settings.py:570
 msgid "New glossary entries per chapter"
 msgstr ""
 
-#: lib/settings.py:451
+#: lib/settings.py:572
 msgid ""
 "How many new glossary entries one chapter may add.\n"
 "\n"
 "50 by default. The request states it as a hard limit, the JSON schema enforces it where the server honours schemas, and a longer list is cut to it anyway. Told \"at most forty\" in prose, a model listed ninety-eight names on a crowded chapter and ran into the reply cap."
 msgstr ""
 
-#: lib/settings.py:465
+#: lib/settings.py:586
 msgid "Glossary sent to the model"
 msgstr ""
 
-#: lib/settings.py:466
+#: lib/settings.py:587
 msgid "Only what the chapter uses"
 msgstr ""
 
-#: lib/settings.py:467
+#: lib/settings.py:588
 msgid ""
 "Send the model only the glossary entries whose name appears in the chapter being translated, instead of the whole glossary.\n"
 "\n"
 "On by default. A glossary keeps growing while a chapter keeps needing the same handful of names: the entries a chapter never mentions cannot be mistranslated in it, and listing them costs input tokens on every request. In the entity extraction call they cost more than that, since a model handed hundreds of names to skip has been observed copying the whole list back as new entries."
 msgstr ""
 
-#: lib/settings.py:480
+#: lib/settings.py:601
 msgid "Glossary entries per prompt"
 msgstr ""
 
-#: lib/settings.py:482
+#: lib/settings.py:603
 msgid ""
 "Never put more than this many glossary entries in a single prompt, keeping the most recently learned ones. Applied after the filter above. Set to 0 for no limit."
 msgstr ""
 
-#: lib/settings.py:494
+#: lib/settings.py:615
 msgid "Summary/glossary reply cap (tokens)"
 msgstr ""
 
-#: lib/settings.py:496
+#: lib/settings.py:617
 msgid ""
 "Hard limit on the length of the summary and glossary replies. Both are short by nature, but nothing in the request says so, and a model that starts repeating itself stops only at its own output limit: one glossary call was measured writing 131072 tokens over eight minutes, re-listing names it had been told to skip.\n"
 "\n"
 "8000 by default: room for a long summary and fifty entries with their notes. 4000 cut a crowded chapter short. Only engines with a max tokens setting are affected, and a tighter limit you set yourself is left alone. Set to 0 to send no limit at all."
 msgstr ""
 
-#: lib/settings.py:514
+#: lib/settings.py:635
 msgid "Reasoning on summary/glossary"
 msgstr ""
 
-#: lib/settings.py:515
+#: lib/settings.py:636
 msgid "Allow"
 msgstr ""
 
-#: lib/settings.py:516
+#: lib/settings.py:637
 msgid ""
 "Let the model think before writing the chapter summary and the glossary. Off by default: neither is a reasoning task, and on a measured chapter the glossary call spent three quarters of its billed output deliberating before listing a handful of proper nouns.\n"
 "\n"
 "This only ever turns an engine's reasoning down for those two calls, never on, and never touches the translation itself: the engine keeps whatever the Model section says."
 msgstr ""
 
-#: lib/settings.py:538
+#: lib/settings.py:659
 msgid "Translations that come back"
 msgstr ""
 
-#: lib/settings.py:539
+#: lib/settings.py:660
 msgid "Check them against the source"
 msgstr ""
 
-#: lib/settings.py:540
+#: lib/settings.py:661
 msgid ""
 "Check every translation that comes back against its paragraph before keeping it, and ask again for the ones that cannot be right.\n"
 "\n"
 "On by default. The number the model puts on a translation is the only thing that pairs it with its paragraph, and a model that skips one paragraph and numbers on from there files everything after it under the wrong number, with nothing in the reply to show for it. The checks cost no request: an ellipsis in place of text, placeholders unlike the source, the same text under two numbers, a line that opens as dialogue where the source does not, a length out of proportion with the rest of the reply. A paragraph set aside for one of the milder signs is kept when it comes back the same way a second time: an unusual paragraph looks like that too."
 msgstr ""
 
-#: lib/settings.py:563
+#: lib/settings.py:684
 msgid "Replies whose numbers slipped"
 msgstr ""
 
-#: lib/settings.py:564
+#: lib/settings.py:685
 msgid "Read them as they were meant"
 msgstr ""
 
-#: lib/settings.py:565
+#: lib/settings.py:686
 msgid ""
 "When the numbers of a reply slipped -- the model skipped a paragraph and numbered on from there -- move the translations back under their paragraph instead of asking for them again.\n"
 "\n"
 "On by default. A translation is moved only when it fails the checks where it stands, passes them a few places further on, and the next ones do too: one odd paragraph moves nothing. It is logged as a warning either way, because it means the model or the provider loses count at this chunk size, and the report says how often it happened."
 msgstr ""
 
-#: lib/settings.py:582
+#: lib/settings.py:703
 msgid "Retries"
 msgstr ""
 
-#: lib/settings.py:583
+#: lib/settings.py:704
 msgid "Ask for them in two halves"
 msgstr ""
 
-#: lib/settings.py:584
+#: lib/settings.py:705
 msgid ""
 "A retry asks for the paragraphs that are still missing in two requests of half the size rather than one of the same size as the request that failed.\n"
 "\n"
 "On by default. What a model could not manage at one size it seldom manages again at the same size: a chunk of 75 that came back with 65 missing used to be asked for again twice at 65 before the chapter-level pass in smaller chunks."
 msgstr ""
 
-#: lib/settings.py:600
+#: lib/settings.py:721
 msgid "Provider failures before exclusion"
 msgstr ""
 
-#: lib/settings.py:602
+#: lib/settings.py:723
 msgid ""
 "How many unreliable replies -- slipped numbers, or less than half of what was asked -- a provider may give before the engine is told not to route to it for the rest of the run.\n"
 "\n"
 "2 by default. Only engines that route between providers (OpenRouter) act on it, and only for the run: the \"Provider: ignore\" setting on disk is not touched, because a provider unreliable with one model today is not unreliable with every model always. 0 never excludes anyone; the report still names the providers that misbehaved."
 msgstr ""
 
-#: lib/settings.py:620
+#: lib/settings.py:741
 msgid "Wait out rate limits for (seconds)"
 msgstr ""
 
-#: lib/settings.py:622
+#: lib/settings.py:743
 msgid ""
 "How long a request refused for the moment (HTTP 429, a provider at capacity) may be waited out, in seconds, before it counts as a failed attempt. The wait follows what the provider asks and grows a little each time. 0 treats a rate limit like any other error."
 msgstr ""
 
-#: lib/settings.py:633
+#: lib/settings.py:754
 msgid "Reply excerpt in the log"
 msgstr ""
 
-#: lib/settings.py:635
+#: lib/settings.py:756
 msgid ""
 "How many characters of a reply that covered fewer paragraphs than asked go into the log.\n"
 "\n"
 "300 by default. The log otherwise shows how small the reply was and nothing of what the model wrote instead, which is what tells a refusal from a reply cut short or from a model that numbered the paragraphs its own way. 0 logs the count only."
 msgstr ""
 
-#: lib/settings.py:659
+#: lib/settings.py:780
 msgid "How the author writes"
 msgstr ""
 
-#: lib/settings.py:664
+#: lib/settings.py:785
 msgid ""
 "Before the first chapter, ask the model once how this author writes, in the series this book belongs to: the narrator, the voices of the recurring characters, the humour, the oaths, titles and forms of address, and what they call for in the target language. The answer is repeated in the prompt of every chapter so the translation keeps the author's manner instead of drifting into neutral prose.\n"
 "\n"
@@ -1895,56 +2139,65 @@ msgid ""
 "The Author tab of the translation window can take a brief of your own, or correct the model's, before the translation starts or while it is stopped. A brief there is always used, even with \"Do not ask\", and the model is then not asked."
 msgstr ""
 
-#: lib/settings.py:697
+#: lib/settings.py:818
 msgid "The author"
 msgstr ""
 
-#: lib/settings.py:698
+#: lib/settings.py:819
 msgid "Ask first whether it knows them"
 msgstr ""
 
-#: lib/settings.py:699
+#: lib/settings.py:820
 msgid ""
 "Before asking for the brief, ask the model whether it can name real books by this author, and give up on the brief when it cannot.\n"
 "\n"
 "On by default. It costs one small request. Asked for a brief on an invented name, a model wrote a confident one about nobody; asked first whether it knows the author, the same model said no. The titles it names go into the request for the brief, which keeps it about this author and not another of the same name."
 msgstr ""
 
-#: lib/settings.py:715
+#: lib/settings.py:836
 msgid "Book text for the brief"
 msgstr ""
 
-#: lib/settings.py:717
+#: lib/settings.py:838
 msgid " words"
 msgstr ""
 
-#: lib/settings.py:717
+#: lib/settings.py:838 lib/settings.py:1115
 msgid "None"
 msgstr ""
 
-#: lib/settings.py:718
+#: lib/settings.py:839
 msgid ""
 "How much of the book goes with the request for the author brief: half from its opening, where the historical note and the list of characters usually are, half from its middle. 0 sends none.\n"
 "\n"
 "The default of 2000 words is about 3000 tokens, once per book. Asked with the title alone, models placed a book in the wrong one of its author's series, or described another writer's detective. With the text in front of them they named the right series from its names and its period, and based the brief on its actual prose."
 msgstr ""
 
-#: lib/settings.py:734
+#: lib/settings.py:855
 msgid "Translation prompt"
 msgstr ""
 
-#: lib/settings.py:737
+#: lib/settings.py:858
 msgid ""
 "The system prompt of every chunk. Leave it empty to use the shipped one, shown greyed out.\n"
 "\n"
 "Write it in plain prose: no placeholder is required. The languages and the running summary and glossary are added on their own when you do not mention them. Should you want to place them yourself, <slang> and <tlang> are the languages and {context} is the summary and glossary block, which is best kept last so the rest of the prompt stays reusable from the provider cache chapter after chapter."
 msgstr ""
 
-#: lib/settings.py:752
+#: lib/settings.py:872
+msgid "Style, with the Hy-MT request"
+msgstr ""
+
+#: lib/settings.py:873
+msgid ""
+"The one line on style that goes with the Hy-MT request, which has no system prompt. A few words on the period and the tone do more than a long text. The polite form can be said here too, for whoever the chapter report does not list. <tlang> is the language of the translation."
+msgstr ""
+
+#: lib/settings.py:884
 msgid "Chapter detection"
 msgstr ""
 
-#: lib/settings.py:758
+#: lib/settings.py:890
 msgid ""
 "How to detect chapter boundaries.\n"
 "\n"
@@ -1953,48 +2206,48 @@ msgid ""
 "- One XHTML file: each XHTML file in the spine becomes one chapter. Useful when the TOC is missing or unreliable."
 msgstr ""
 
-#: lib/settings.py:775
+#: lib/settings.py:907
 msgid "Skip front matter under (chars)"
 msgstr ""
 
-#: lib/settings.py:777
+#: lib/settings.py:909
 msgid ""
 "XHTML pages whose total text content is shorter than this many characters are treated as front/back matter (Cover, Titlepage, decorative pages) and excluded from chapter narrative content. Their paragraphs are still translated by the auxiliary pipeline (metadata/TOC titles).\n"
 "\n"
 "A typical Titlepage in a multi-book anthology contains only the book title as a single heading (~25 chars) -- well below the default of 100. Set to 0 to include all pages."
 msgstr ""
 
-#: lib/settings.py:792
+#: lib/settings.py:924
 msgid "Front matter by title"
 msgstr ""
 
-#: lib/settings.py:794
+#: lib/settings.py:926
 msgid ""
 "Words a chapter title carries when the chapter is not part of the story: it is translated, but no summary or glossary is asked for it. Comma-separated, matched as whole words, case-insensitive.\n"
 "\n"
 "The shipped list is shown greyed out and used when the field is empty. A copyright page, a list of the author's other books, the praise page each used to cost one request to be told they are not part of the story."
 msgstr ""
 
-#: lib/settings.py:808
+#: lib/settings.py:940
 msgid "Kept in the original language"
 msgstr ""
 
-#: lib/settings.py:810
+#: lib/settings.py:942
 msgid ""
 "Words a chapter title carries when the chapter stays in its original language. Comma-separated, matched as whole words, case-insensitive.\n"
 "\n"
 "The shipped list is shown greyed out and used when the field is empty. The list of the author's other books is a list of titles the reader will look for as they were published; translated, it names books that do not exist."
 msgstr ""
 
-#: lib/settings.py:829
+#: lib/settings.py:961
 msgid "Forms of address"
 msgstr ""
 
-#: lib/settings.py:830
+#: lib/settings.py:962
 msgid "Settle per pair of characters"
 msgstr ""
 
-#: lib/settings.py:831
+#: lib/settings.py:963
 msgid ""
 "Where the target language has more than one way to address someone -- tu and Lei, du and Sie, tu and vous, levels of politeness -- the report on each chapter, asked before it is translated, settles the form each character uses with each other character who speaks in it, and every request is told to follow it.\n"
 "\n"
@@ -2003,141 +2256,204 @@ msgid ""
 "The Address tab of the translation window shows the forms settled and takes corrections, between runs."
 msgstr ""
 
-#: lib/settings.py:855
+#: lib/settings.py:987
 msgid "Summary and glossary of"
 msgstr ""
 
-#: lib/settings.py:856
+#: lib/settings.py:988
 msgid "Story chapters only"
 msgstr ""
 
-#: lib/settings.py:857
+#: lib/settings.py:989
 msgid ""
 "Keep the summary and the glossary only for chapters that belong to the story. The model that summarises a chapter is asked whether the chapter is part of the story at all; a copyright page, a list of the author's other books, a preface, an afterword or a note then gets no summary and no glossary entries.\n"
 "\n"
 "On by default: a summary of the copyright page was carried into every later prompt as if it were plot. Turn it off to keep a summary of everything."
 msgstr ""
 
-#: lib/settings.py:873
+#: lib/settings.py:1005
 msgid "Skip context under (chars)"
 msgstr ""
 
-#: lib/settings.py:875
+#: lib/settings.py:1007
 msgid ""
 "Chapters shorter than this many characters skip the report on them (summary, glossary, forms of address). Useful to avoid wasting time on Copyright, Table of Contents, About the Author, etc. Set to 0 to always run summary/glossary."
 msgstr ""
 
-#: lib/settings.py:885
+#: lib/settings.py:1017
 msgid "Context of the last chapter"
 msgstr ""
 
-#: lib/settings.py:886
+#: lib/settings.py:1018
 msgid "Skip"
 msgstr ""
 
-#: lib/settings.py:887
+#: lib/settings.py:1019
 msgid ""
 "Do not ask for the report on the last chapter: its summary, its new names, its forms of address.\n"
 "\n"
 "Off by default. The report is asked before the chapter is translated, and the names and forms of address it settles keep the chunks of the chapter agreeing with one another; only the summary is never read. Skipping it saves one request per book."
 msgstr ""
 
-#: lib/settings.py:906
+#: lib/settings.py:1038
 msgid "Dialogue punctuation"
 msgstr ""
 
-#: lib/settings.py:908
+#: lib/settings.py:1040
 msgid ""
 "How direct speech is punctuated. A chapter is translated by several independent requests and none of them can see what the others chose, so a model left to itself opens one chapter with guillemets and the next with quotation marks.\n"
 "\n"
 "\"Follow the source\" reads the marks off the book, chapter by chapter, and goes with what most chapters use -- it costs nothing, the text is already here -- and states the answer in every request. Pick a convention instead when the source is inconsistent or you want the translation to use another one. Fill the field below to prescribe a rule of your own in words."
 msgstr ""
 
-#: lib/settings.py:923
+#: lib/settings.py:1055
 msgid "Dialogue rule"
 msgstr ""
 
-#: lib/settings.py:925
+#: lib/settings.py:1057
 msgid "Empty: read the convention off the source text."
 msgstr ""
 
-#: lib/settings.py:927
+#: lib/settings.py:1059
 msgid ""
 "Your own rule for punctuating dialogue, in the language of the prompt, added to every request instead of the one read off the source. For example: Mark direct speech with « guillemets » and a quotation inside it with double quotation marks."
 msgstr ""
 
-#: lib/settings.py:942
+#: lib/settings.py:1074
 msgid "Paragraphs already translated"
 msgstr ""
 
-#: lib/settings.py:943
+#: lib/settings.py:1075
 msgid "Keep"
 msgstr ""
 
-#: lib/settings.py:944
+#: lib/settings.py:1076
 msgid ""
 "Keep the paragraphs already translated in the cache instead of sending them to the model again.\n"
 "\n"
 "On by default. Translations are written after every chunk while the chapter counter only moves once a chapter is over, so a run cancelled at chunk 7 of 9 pays for those seven chunks a second time when it resumes. Turn it off to translate every pending chapter from scratch."
 msgstr ""
 
-#: lib/settings.py:960
+#: lib/settings.py:1092
 msgid "Paragraphs the model never returns"
 msgstr ""
 
-#: lib/settings.py:965
+#: lib/settings.py:1097
 msgid ""
 "What to do with paragraphs the model never returns, once the retries inside a chunk and one more pass in smaller chunks have all been tried.\n"
 "\n"
 "Stop leaves the chapter unfinished, so its progress is not recorded and a resume asks for exactly those paragraphs again. Skip logs them and goes on to the next chapter: they keep their source text in the output, and nothing comes back for them later."
 msgstr ""
 
-#: lib/settings.py:282
+#: lib/settings.py:1114
+msgid "Second model"
+msgstr ""
+
+#: lib/settings.py:1116
+msgid ""
+"When a chapter is done, the paragraphs that look least certain are translated again by this model, and the model that reads the chapters picks the better of the two versions. By its name on the same server. Empty, every paragraph keeps its first translation.\n"
+"\n"
+"Meant for two translators of different make, which seldom make the same mistakes. A second model that is more accurate and too slow for a whole book is the case it was made for."
+msgstr ""
+
+#: lib/settings.py:1127
+msgid "Its request format"
+msgstr ""
+
+#: lib/settings.py:1132
+msgid ""
+"What a request to the second model looks like: see \"Request format\" among the chunks."
+msgstr ""
+
+#: lib/settings.py:1139
+msgid ""
+"The temperature of the second model. Its other parameters are the ones of the preset."
+msgstr ""
+
+#: lib/settings.py:1144
+msgid "At most (% of the chapter)"
+msgstr ""
+
+#: lib/settings.py:1146
+msgid ""
+"How much of a chapter may go to the second model, the most doubtful paragraphs first. It is what the second opinion costs: with 25 a model three times as slow as the first adds three quarters to the time. With 100 every paragraph is translated twice."
+msgstr ""
+
+#: lib/settings.py:1154
+msgid "Chosen by"
+msgstr ""
+
+#: lib/settings.py:1159
+msgid ""
+"How the doubtful paragraphs are found.\n"
+"\n"
+"The first way has the model that judges go through the translation and give a mark to each paragraph. It finds more of the mistakes, the better the reader the more.\n"
+"\n"
+"The second way asks the server for the probability of each word (\"logprobs\") while it translates, and costs nothing, but a mistake is often made with confidence. Not every server gives it: where it does not, the first way is used."
+msgstr ""
+
+#: lib/settings.py:163 lib/settings.py:1129
+msgid "Numbered paragraphs"
+msgstr ""
+
+#: lib/settings.py:164 lib/settings.py:1130
+msgid "Hy-MT (plain text, no JSON)"
+msgstr ""
+
+#: lib/settings.py:316
 msgid "The previous chunk, translated"
 msgstr ""
 
-#: lib/settings.py:283
+#: lib/settings.py:317
 msgid "The source text before and after"
 msgstr ""
 
-#: lib/settings.py:333
+#: lib/settings.py:367
 msgid "Auto (recommended)"
 msgstr ""
 
-#: lib/settings.py:334
+#: lib/settings.py:368
 msgid "Off (text markers [N])"
 msgstr ""
 
-#: lib/settings.py:335
+#: lib/settings.py:369
 msgid "Force JSON on any engine"
 msgstr ""
 
-#: lib/settings.py:661
+#: lib/settings.py:782
 msgid "Ask the model"
 msgstr ""
 
-#: lib/settings.py:662
+#: lib/settings.py:783
 msgid "Do not ask"
 msgstr ""
 
-#: lib/settings.py:754
+#: lib/settings.py:886
 msgid "Table of Contents (level 1)"
 msgstr ""
 
-#: lib/settings.py:755
+#: lib/settings.py:887
 msgid "Table of Contents (level 2)"
 msgstr ""
 
-#: lib/settings.py:756
+#: lib/settings.py:888
 msgid "One XHTML file per chapter"
 msgstr ""
 
-#: lib/settings.py:962
+#: lib/settings.py:1094
 msgid "Stop, so a resume asks again"
 msgstr ""
 
-#: lib/settings.py:963
+#: lib/settings.py:1095
 msgid "Skip them and go on"
+msgstr ""
+
+#: lib/settings.py:1156
+msgid "The model that judges"
+msgstr ""
+
+#: lib/settings.py:1157
+msgid "How sure the translator was of its words"
 msgstr ""
 
 #: novel.py:464

@@ -43,6 +43,20 @@ model may change it only when the story does, when one offers the other
 the familiar form or they marry, and the log says so. A language that
 addresses everyone alike gets nothing added.
 
+**The whole book first, if you like.** With *Read the whole book first*
+those requests are all made before the first line is translated, and the
+forms of address are judged on the whole book instead of on the first page
+two characters share: which ones suit the period of the story, and who uses
+which with whom. Nothing of a later chapter reaches an earlier one but a
+pronoun: summaries, names and notes stay with the chapter they come from. *Find out who is speaking* asks, for each chapter, who says each
+line of dialogue and to whom, and tells the translator.
+
+**A second opinion.** A second model can translate again the paragraphs
+the first one was least sure of, and the model that reads the chapters
+picks the better version of each. It suits a second model that is more
+accurate and too slow for a whole book. All of this is off until you name
+the model.
+
 **The author is asked about once.** Before the first chapter one request
 asks how this author writes, in the series the book belongs to: the
 narrator, the voices of the recurring characters, the humour, the oaths,
@@ -111,9 +125,10 @@ it, from the size of a chunk to how many are in flight. A hosted model with
 a window of a million tokens and one on your own machine with eight thousand
 want very different figures, and each keeps its own. A preset starts from an
 engine, from a provider, or from a model that needs figures of its own
-(Tencent's Hy-MT behind a llama.cpp server), and can be duplicated, renamed
-and deleted; changing one changes nothing in the others. API keys belong to
-the server and are shared by the presets on it.
+(Tencent's Hy-MT behind a llama.cpp server, alone or with a second model
+that reads the chapters for it), and can be duplicated, renamed and
+deleted; changing one changes nothing in the others. API keys belong to the
+server and are shared by the presets on it.
 
 Every behaviour is a setting with a sensible default, under *Preferences →
 Plugins → Novel Translator*, or from the plugin's own menu.
@@ -134,7 +149,7 @@ It writes `../novel-translator_v<version>.zip`, checks that the archive is
 installable and prints the command that installs it:
 
 ```sh
-calibre-customize -a ../novel-translator_v1.4.4.zip
+calibre-customize -a ../novel-translator_v1.5.0.zip
 ```
 
 In the GUI the equivalent is *Preferences → Plugins → Load plugin from
@@ -213,6 +228,11 @@ engine's own options, then among others:
 * structured output: automatic, off, or forced;
 * the context budget, the summary size, the glossary caps and whether the
   prompt carries only the glossary entries the chapter uses;
+* the model that reads the chapters, when it is not the one that
+  translates, and whether it reads the whole book first and finds out who
+  is speaking;
+* the second model, how much of a chapter may go to it, and how the
+  doubtful paragraphs are found;
 * whether the author brief is asked for and how much of the book goes
   with the request;
 * the translation prompt, plain prose with no mandatory placeholder. The
@@ -237,6 +257,38 @@ to prioritise, ignore or keep, and the metadata written into the output;
 by default the output book carries the target language as its language.
 
 ---
+
+## Which options to turn on
+
+Everything in this table is off until you turn it on, works without asking
+you anything, and is in the preset, so two presets can translate the same
+book in two ways. The times are what each added to a novel of 140,000
+words on one home server without a graphics card, where Hy-MT alone took
+ten hours. A hosted model takes minutes: there the cost to look at is the
+number of requests.
+
+| Option | What it is for | What it adds | Turn it on when |
+|---|---|---|---|
+| *Model that reads the chapters* | A translator that only translates (Hy-MT) cannot write the summary, the names and the forms of address: another model does | The time to load it, at every chapter | The model that translates is not a general one |
+| *Read the whole book first* | Forms of address that suit the period and stay the same from the first page | Two or three requests; the first page comes later (75 minutes there) | The target language has more than one "you" |
+| *Find out who is speaking* | The right "you", he or she in lines that name nobody | One request or more for each chapter (1 hour) | There is a lot of dialogue and the translator is a small model |
+| *Second model* | Paragraphs the first one got wrong: another translator does the doubtful ones again and the better version stays | With a quarter of the chapter: 3 to 4 hours | You would rather wait than correct, and have two good translators of different make |
+| *Chosen by* | How the doubtful paragraphs are found | *The model that judges*: a request for every twenty paragraphs. *How sure the translator was*: nothing | Leave it on the model that judges, unless that one is weak |
+| *Model that judges* | Another model than the one that reads, to say who is speaking, which paragraphs are doubtful and which version is better | Nothing, if the server can keep both models loaded | One of your models is better at the reports and another at finding mistakes |
+| *Its request format: Hy-MT* | The request Hy-MT was trained on, in place of numbered paragraphs | Nothing; it is shorter | The model is Hy-MT |
+
+Three ways to put them together:
+
+* **Fast.** One model translates and reads, none of the options above. For
+  a hosted model, or a local one that follows instructions well.
+* **Recommended for Hy-MT.** Hy-MT translates, a general model reads the
+  chapters, *Read the whole book first* and *Find out who is speaking* are
+  on. It is the starting point *Hy-MT with a second model that reads the
+  chapters*: only the names of the two models are missing.
+* **Most accurate.** The same, with a *Second model* on 25% of the
+  chapter and, if you have one that finds more mistakes than the reader,
+  a *Model that judges*. On the one chapter it was judged on, blind, the paragraphs with
+  a mistake of meaning or grammar went from 20 to 15 in 120.
 
 ## Development
 

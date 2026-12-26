@@ -13,8 +13,11 @@ from .calls import ModelCalls
 from .chapters import Chapter, title_matches
 from .chunks import ChunkTranslation
 from .options import PipelineOptions
+from .plain import PlainTranslation
 from .prompting import PromptWriting
+from .reading import BookReading
 from .report import RunReport
+from .second import SecondOpinion
 from .sizing import ReplySizing
 from .story import StoryContext
 from .text import model_text
@@ -25,7 +28,8 @@ load_translations()  # type: ignore
 
 class NovelTranslator(
         PipelineOptions, ReplySizing, PromptWriting, AuthorBrief,
-        ModelCalls, ChunkTranslation, StoryContext, RunReport):
+        ModelCalls, ChunkTranslation, PlainTranslation, StoryContext,
+        BookReading, SecondOpinion, RunReport):
     """Sequential chapter-by-chapter translator with running context.
 
     Design constraints (contrasted with ``lib.translation.Translation``):
@@ -75,11 +79,25 @@ class NovelTranslator(
         self._structured_choice_logged = False
         self._chunk_budget_logged = False
         self._reply_room_logged = False
+        self._plain_logged = False
+        # The summaries, the glossary and the forms of address the chunks
+        # being translated may draw on (see ``ContextManager.story_parts``):
+        # none outside the chapters.
+        self._story_parts = ([], {}, [])
+        # Who speaks to whom in the chapter being translated, by paragraph
+        # id (see ``BookReading._find_speakers``).
+        self._speech = {}
+        # How unsure the translator was of a paragraph, by its id, and
+        # whether the request under way is for the second opinion (see
+        # ``lib.novel.second``).
+        self._doubts = {}
+        self._second_pass = False
         # Computed once per book, lazily: the dialogue rule read off the
         # source, and the author brief (researched or read back from the
         # context). None means "not worked out yet", '' means "worked
         # out, and there is nothing to say".
         self._dialogue_rules = None
+        self._dialogue_style = None
         self._author_style = None
         # Whether the chapter being worked on belongs to the story, as
         # the model reported when asked for its summary.
@@ -240,6 +258,11 @@ class NovelTranslator(
         self.log(sep())
         self.log(_('Starting.'))
         self.log(_('Total chapters: {}').format(self.total_chapters))
+        if self.context_model:
+            self.log(_('Model that reads the chapters: {}').format(
+                self.context_model))
+        if self.judge_model != self.context_model:
+            self.log(_('Model that judges: {}').format(self.judge_model))
         if self.model_output_limit:
             self.log(_('Model reply limit: {} tokens.').format(
                 self.model_output_limit))
@@ -255,6 +278,7 @@ class NovelTranslator(
 
         start_ts = time.time()
         try:
+            self._read_ahead(self.chapters[start:])
             for chapter in self.chapters[start:]:
                 if self.cancel_request():
                     raise TranslationCanceled(_('Translation canceled.'))
@@ -346,6 +370,8 @@ class NovelTranslator(
             glossary_limit=self.glossary_prompt_max_entries,
             chapter=chapter.index)
 
+        self._story_parts = self.ctx.story_parts(chapter=chapter.index)
+
         # The report on the chapter, from its source, before it is
         # translated: the names it introduces and the forms of address
         # it settles are rendered the same way in every chunk of it.
@@ -354,23 +380,35 @@ class NovelTranslator(
         summary = ''
         glossary_delta = []
         address_delta = []
+        self._speech = {}
         if not front_matter and self._context_wanted(chapter, source_text):
-            self._chapter_is_narrative = True
-            summary, glossary_delta, address_delta = self._generate_context(
-                chapter, source_text)
+            record = self._record_of(chapter)
+            if record is not None:
+                self._chapter_is_narrative = record.get('narrative', True)
+                summary = record.get('summary') or ''
+                glossary_delta = record.get('glossary') or []
+                address_delta = record.get('address') or []
+            else:
+                self._chapter_is_narrative = True
+                summary, glossary_delta, address_delta = \
+                    self._generate_context(chapter, source_text)
             if self._chapter_is_narrative:
                 self._log_summary(chapter, summary)
                 if summary or glossary_delta or address_delta:
+                    pending_context = (
+                        {'chapter': chapter.index,
+                         'title': chapter.title or '',
+                         'summary': summary},
+                        glossary_delta, address_delta)
                     context_text = self.ctx.context_text(
                         budget_tokens=self.context_tokens,
                         relevant_to=relevant_to,
                         glossary_limit=self.glossary_prompt_max_entries,
-                        pending=(
-                            {'chapter': chapter.index,
-                             'title': chapter.title or '',
-                             'summary': summary},
-                            glossary_delta, address_delta),
-                        chapter=chapter.index)
+                        pending=pending_context, chapter=chapter.index)
+                    self._story_parts = self.ctx.story_parts(
+                        pending_context, chapter.index)
+                if self.find_speakers and pending:
+                    self._speech = self._find_speakers(chapter)
 
         reserved = (self.context_tokens + self.summary_tokens
                     + self.overlap_paragraphs * 80)
@@ -379,6 +417,7 @@ class NovelTranslator(
             reserved)
         self._settle_missing(chapter, missing, context_text, position,
                              translations, reserved)
+        self._second_opinion(chapter, context_text, position, translations)
 
         # Persist context (marks chapter as done, bumps progress). The
         # report is written before the window hears that the chapter is
@@ -390,7 +429,7 @@ class NovelTranslator(
         self.chapter_done(chapter, summary, glossary_delta)
         self._report_progress()
 
-    def _context_wanted(self, chapter, text):
+    def _context_wanted(self, chapter, text, quiet=False):
         """Whether the report is asked for ``chapter``, judged on its
         source ``text``. Trivially short chapters (a copyright page, a
         dedication) are translated but not reported on, and neither is
@@ -398,14 +437,15 @@ class NovelTranslator(
         :attr:`skip_context_last_chapter`)."""
         length = len((text or '').strip())
         threshold = self.min_chars_for_context
+        log = dummy if quiet else self.log
         if length < threshold:
-            self.log(_(
+            log(_(
                 'Chapter {}: {} chars, below threshold {}. Skipping '
                 'summary + glossary extraction.').format(
                     chapter.index, length, threshold))
             return False
         if self._is_last_chapter(chapter) and self.skip_context_last_chapter:
-            self.log(_(
+            log(_(
                 'Chapter {} is the last one: skipping summary + glossary, '
                 'nothing comes after them.').format(chapter.index))
             return False

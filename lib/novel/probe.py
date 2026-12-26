@@ -85,7 +85,8 @@ def probe_engine(engine, config=None, details=False):
         getattr(engine, 'source_lang', '?'),
         getattr(engine, 'target_lang', '?')))
     report.append(_('Output format: {}').format(
-        _('structured JSON') if translator._structured_active()
+        _('plain text (Hy-MT)') if translator.plain_active
+        else _('structured JSON') if translator._structured_active()
         else _('text markers')))
     served = getattr(engine, 'last_provider', None)
     if served:
