@@ -1,7 +1,7 @@
 """The brief on how the author writes."""
 import re
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from ..exception import TranslationCanceled
 

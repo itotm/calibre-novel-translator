@@ -28,21 +28,20 @@ from . import NovelTranslatorPlugin
 from .lib.utils import log
 from .lib.config import get_config
 from .lib.cache import get_cache
-from .lib.element import get_element_handler
 from .lib.presets import Presets, engine_named
-from .lib.translation import (
-    get_engine_class, get_novel_config, get_translator)
 from .lib.exception import TranslationCanceled
 from .lib.novel import (
-    Chapter, ContextManager, NovelTranslator,
+    Chapter, ContextManager,
     INFO_NOVEL_CHAPTERS, INFO_NOVEL_LOG, INFO_NOVEL_STYLE,
     INFO_NOVEL_STYLE_NOTE, INFO_NOVEL_REPORT, INFO_NOVEL_ADDRESS)
-from .lib.conversion import build_chapters, ebook_elements, read_ebook
+from .lib.book import (
+    book_handler, ebook_elements, store_chapters, stored_chapters,
+    TranslationRun)
+from .lib.conversion import read_ebook
 from .lib.book_translations import (
-    INFO_MODEL, INFO_PROVIDER, INFO_SERVICE_TIER, configure_translator,
-    edited_texts, preset_for, record_preset,
+    INFO_MODEL, INFO_SERVICE_TIER, preset_for,
     create_translation, delete_translation, edited_paragraphs,
-    find_translations, forget_edits, model_limits, comparison_problem,
+    find_translations, model_limits, comparison_problem,
     stamp_book)
 from .components import (
     Footer, AlertMessage, SourceLang, TargetLang, InputFormat, OutputFormat,
@@ -57,30 +56,6 @@ load_translations()  # type: ignore
 # ---------------------------------------------------------------------------
 # Workers
 # ---------------------------------------------------------------------------
-
-
-def describe_chapters(chapters):
-    """What the info table of a cache says about the chapters: which
-    pages and which cached paragraphs each is made of. With these the
-    translation worker rebuilds the chapters straight from the cache
-    instead of converting the whole ebook a second time, and the Text
-    tab can tell them apart."""
-    return [{
-        'index': chapter.index,
-        'title': chapter.title,
-        'char_count': chapter.char_count,
-        'paragraphs': len(chapter.paragraphs),
-        'page_ids': list(chapter.page_ids),
-        'paragraph_ids': [p.id for p in chapter.paragraphs],
-    } for chapter in chapters]
-
-
-def stored_chapters(cache):
-    """What :func:`describe_chapters` wrote, or an empty list."""
-    try:
-        return json.loads(cache.get_info(INFO_NOVEL_CHAPTERS) or '[]')
-    except (ValueError, TypeError):
-        return []
 
 
 class NovelPreparationWorker(QObject):
@@ -146,19 +121,14 @@ class NovelPreparationWorker(QObject):
         if cache.is_fresh() or not cache.is_persistence() \
                 or not cache.get_info(INFO_NOVEL_CHAPTERS):
             self.progress_message.emit(_('Extracting ebook content...'))
-            element_handler = get_element_handler(
-                self.engine_class.placeholder, self.engine_class.separator,
+            element_handler = book_handler(
+                self.engine_class, self.ebook.target_lang,
                 self.ebook.target_direction)
-            element_handler.set_translation_lang(
-                self.engine_class.get_iso639_target_code(
-                    self.ebook.target_lang))
             oeb = read_ebook(input_path, lambda oeb: cache.save(
                 element_handler.prepare_original(ebook_elements(oeb))))
 
             self.progress_message.emit(_('Building chapters...'))
-            chapters, _aux = build_chapters(oeb, cache.all_paragraphs())
-            chapters_meta = describe_chapters(chapters)
-            cache.set_info(INFO_NOVEL_CHAPTERS, json.dumps(chapters_meta))
+            chapters_meta = store_chapters(cache, oeb)
         else:
             self.progress_detail.emit(_(
                 'Loading data from cache and preparing user interface...'))
@@ -219,152 +189,25 @@ class NovelTranslationWorker(QObject):
         else:
             self.finished.emit(True, _('Translation completed.'))
 
-    def _chapters_from_meta(self, cache, chapters_meta):
-        """Rebuild the chapters from what the preparation worker stored.
-
-        Preparation already converted the whole ebook to find the chapter
-        boundaries, and wrote down which pages and which cached
-        paragraphs every chapter ended up with. Rebuilding from that is
-        one query; the alternative, running Plumber again, is a second
-        full conversion of the book on every Start or Resume.
-
-        Returns None when the metadata predates those two fields, so the
-        caller falls back to reading the ebook.
-        """
-        if not chapters_meta:
-            return None
-        if any('paragraph_ids' not in meta for meta in chapters_meta):
-            return None
-        by_id = {p.id: p for p in cache.all_paragraphs()}
-        chapters = []
-        placed = set()
-        for meta in chapters_meta:
-            chapters.append(Chapter(
-                index=meta['index'],
-                title=meta.get('title') or '',
-                page_ids=meta.get('page_ids') or [],
-                paragraphs=[by_id[pid] for pid in meta['paragraph_ids']
-                            if pid in by_id]))
-            placed.update(meta['paragraph_ids'])
-        # Whatever no chapter claimed -- metadata, table of contents,
-        # the pages the front-matter filter set aside -- is translated
-        # apart from the narrative.
-        aux = [p for pid, p in by_id.items() if pid not in placed]
-        return chapters, aux
-
-    def _chapters_from_ebook(self, cache):
-        """Rebuild the chapters by converting the ebook again.
-
-        The fallback for caches whose metadata predates
-        :meth:`_chapters_from_meta`.
-        """
-        return build_chapters(
-            read_ebook(self.ebook.get_input_path()), cache.all_paragraphs())
-
     def _do_run(self):
         cache = get_cache(self.cache_id)
-        translator = get_translator(get_engine_class(self.preset))
-        translator.set_source_lang(self.ebook.source_lang)
-        translator.set_target_lang(self.ebook.target_lang)
-        # The model and the tier are the translation's, not the
-        # preset's: a book can be translated by several models.
-        info = cache.all_info()
-        configure_translator(translator, info)
-        model = getattr(translator, 'model', None)
-        # Written before 1.3, which did not record them: from now on the
-        # list of translations can say what this one runs on, and it
-        # keeps running on it whatever the preset says.
-        if model and not info.get(INFO_MODEL):
-            cache.set_info(INFO_MODEL, model)
-        tier = getattr(translator, 'service_tier', None)
-        if tier and not info.get(INFO_SERVICE_TIER):
-            cache.set_info(INFO_SERVICE_TIER, tier)
-        if self.preset.provider and not info.get(INFO_PROVIDER):
-            cache.set_info(INFO_PROVIDER, self.preset.provider)
-        record_preset(cache, self.preset)
-        # The corrections a new translation of every paragraph replaces
-        # are forgotten when it is over, and only those it did replace:
-        # a run that stops half way leaves the others marked.
-        corrected = edited_texts(cache) if self.retranslate else None
-        self.translator = translator
-
-        # Rebuild the chapters the preparation worker had already built.
-        rebuilt = self._chapters_from_meta(cache, stored_chapters(cache))
-        if rebuilt is None:
-            self.logging.emit(_(
-                'Chapter metadata was written by an older version: '
-                'reading the ebook again to rebuild the chapters.'), False)
-            rebuilt = self._chapters_from_ebook(cache)
-            # Written down the way preparation writes it now, so the
-            # next start does not convert the book again.
-            cache.set_info(INFO_NOVEL_CHAPTERS, json.dumps(
-                describe_chapters(rebuilt[0])))
-        chapters, aux_paragraphs = rebuilt
-
-        novel_config = get_novel_config(self.preset)
-        ctx = ContextManager(
-            cache,
-            glossary_max_entries=int(
-                novel_config['novel_glossary_max_entries'] or 0),
-        ).load()
-
-        # Not part of the settings: these two describe the book being
-        # translated, not the way the pipeline works.
-        novel_config.update({
-            'novel_book_title': (
-                self.ebook.custom_title or self.ebook.title or ''),
-            'novel_book_author': self.ebook.get_author(),
-        })
-        if self.retranslate:
-            novel_config['novel_reuse_translated_paragraphs'] = False
-
-        translator_novel = NovelTranslator(
-            translator, chapters, ctx, cache, config=novel_config,
-            aux_paragraphs=aux_paragraphs)
-        # Every line goes to the window and to the cache -- after every
-        # chapter and at the end -- so the log of a run survives the
-        # window being closed, and most of it survives calibre being
-        # killed: the run that froze the window took its log with it,
-        # and the cache held the log of the run before.
-        lines = [cache.get_info(INFO_NOVEL_LOG) or '', '=' * 38,
-                 time.strftime('%Y-%m-%d %H:%M:%S')]
-
-        def logging(text, error=False):
-            lines.append(('[ERROR] ' if error else '') + text)
-            self.logging.emit(text, error)
-
-        def store_log():
-            # The last 300 KB: enough for the run that matters, not a
-            # transcript of every attempt ever made on the book.
-            cache.set_info(INFO_NOVEL_LOG, '\n'.join(
-                line for line in lines if line)[-300000:])
-
-        def chapter_done(chapter, summary, delta):
-            self.chapter_done.emit(
-                chapter.index, summary, delta or [], ctx.get_address())
-            store_log()
-        logging(_(
-            'Preset: {preset}. Engine: {engine}, model: {model}{tier}.')
-            .format(
-            preset=self.preset.name, engine=self.preset.engine_label,
-            model=model or _('(none)'),
-            tier=_(', service tier: {}').format(tier)
-            if tier and tier != 'default' else ''))
-        translator_novel.set_logging(logging)
-        translator_novel.set_progress(
-            lambda frac, msg: self.progress.emit(frac, msg))
-        translator_novel.set_cancel_request(self.cancel_request)
-        translator_novel.set_chapter_started(
-            lambda chapter: self.chapter_started.emit(chapter.index))
-        translator_novel.set_chapter_done(chapter_done)
-        translator_novel.set_report(lambda text: self.report.emit(text))
-
         try:
-            translator_novel.run()
+            run = TranslationRun(
+                self.preset, cache, self.ebook.source_lang,
+                self.ebook.target_lang,
+                title=self.ebook.custom_title or self.ebook.title or '',
+                author=self.ebook.get_author(),
+                read_book=lambda: read_ebook(self.ebook.get_input_path()),
+                retranslate=self.retranslate)
+            self.translator = run.translator
+            run.on_log = self.logging.emit
+            run.on_progress = self.progress.emit
+            run.on_chapter_started = self.chapter_started.emit
+            run.on_chapter_done = self.chapter_done.emit
+            run.on_report = self.report.emit
+            run.is_canceled = self.cancel_request
+            run.run()
         finally:
-            store_log()
-            if corrected:
-                forget_edits(cache, corrected)
             cache.close()
 
 

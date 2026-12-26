@@ -5,7 +5,7 @@ from http.client import IncompleteRead
 
 from mechanize._response import response_seek_wrapper as Response
 
-from calibre.utils.localization import _  # type: ignore
+from ..lib.host import _
 
 from .. import NovelTranslatorPlugin
 from ..lib.settings import Setting, merged

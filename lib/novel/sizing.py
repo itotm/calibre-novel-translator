@@ -1,7 +1,7 @@
 """How long a reply may be, and how large a chunk that allows."""
 from contextlib import contextmanager
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 
 load_translations()  # type: ignore

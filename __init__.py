@@ -1,8 +1,12 @@
 import os
 
-from calibre.constants import DEBUG  # type: ignore
-from calibre.customize import InterfaceActionBase  # type: ignore
-from calibre.utils.localization import _  # type: ignore
+try:
+    from calibre.constants import DEBUG  # type: ignore
+    from calibre.customize import InterfaceActionBase  # type: ignore
+    from calibre.utils.localization import _  # type: ignore
+except ModuleNotFoundError:
+    # The package translates without calibre too, see lib/host.py.
+    from .lib.host import DEBUG, InterfaceActionBase, _
 
 
 __license__ = 'GPL v3'
@@ -31,7 +35,7 @@ class NovelTranslatorPlugin(InterfaceActionBase):
     supported_platforms = ['windows', 'osx', 'linux']
     identifier = 'novel-translator'
     author = 'itotm'
-    version = (1, 5, 0)
+    version = (1, 5, 1)
     __version__ = 'v' + '.'.join(map(str, version))
     description = _(
         'Translate a novel with a language model, chapter by chapter, '

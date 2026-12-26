@@ -2,7 +2,7 @@ import re
 import json
 from typing import Any
 
-from calibre.utils.localization import _  # type: ignore
+from ..lib.host import _
 
 from .. import NovelTranslatorPlugin
 from ..lib.settings import Setting, merged

@@ -1,5 +1,5 @@
 """Writing the system prompt of a request."""
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from .dialogue import (
     detect_book_dialogue_style, dialogue_convention_style,

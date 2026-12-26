@@ -3,7 +3,7 @@ import copy
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from .prompts import DEFAULT_NOVEL_FORMAT_RULES, DEFAULT_NOVEL_FORMAT_SOURCE
 from .replies import (

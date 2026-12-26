@@ -2,7 +2,7 @@
 import re
 from contextlib import contextmanager
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from ..exception import TranslationFailed
 

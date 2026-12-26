@@ -1,5 +1,4 @@
 import os
-import re
 import os.path
 from contextlib import contextmanager
 from types import MethodType
@@ -17,21 +16,14 @@ from calibre.ebooks.metadata.meta import (  # type: ignore
 from .. import NovelTranslatorPlugin
 
 from .config import get_config
-from .utils import log, sep, sorted_mixed_keys
+from .utils import log, sep
 from .exception import ConversionAbort
 from .cache import get_cache, cache_exists
-from .element import (
-    get_element_handler, get_toc_elements, get_page_elements,
-    get_metadata_elements)
+from .book import book_handler, ebook_elements
 from .presets import engine_named
-from .novel import ChapterBuilder
 
 
 load_translations()  # type: ignore
-
-
-# The pages of a book, among everything its manifest lists.
-PAGE_PATTERN = re.compile(r'\.(xhtml|html|htm|xml|xht)$')
 
 
 @contextmanager
@@ -74,33 +66,6 @@ def read_ebook(input_path, inspect=None):
     if holder.get('oeb') is None:
         raise RuntimeError(_('Failed to load ebook: OEB not available.'))
     return holder['oeb']
-
-
-def ebook_elements(oeb):
-    """Everything of the book that is translated or kept: its metadata,
-    its table of contents, its pages."""
-    return [
-        *get_metadata_elements(oeb.metadata),
-        *get_toc_elements(oeb.toc.nodes, []),
-        *get_page_elements(oeb.manifest.items)]
-
-
-def build_chapters(oeb, paragraphs):
-    """The chapters of the book, as the settings say to find them, and
-    the paragraphs that belong to none."""
-    config = get_config()
-    # In reading order, the same key as ``Extraction.get_sorted_pages``.
-    pages = sorted(
-        (item for item in oeb.manifest.items
-         if PAGE_PATTERN.search(item.href or '')),
-        key=lambda item: sorted_mixed_keys(item.href or ''))
-    builder = ChapterBuilder(
-        [page.id for page in pages], oeb.toc.nodes,
-        list(oeb.manifest.items), paragraphs,
-        source=config.get('novel_chapter_source'),
-        front_matter_min_chars=int(
-            config.get('novel_front_matter_min_chars') or 0))
-    return builder.build(), builder.auxiliary_paragraphs()
 
 
 def build_book(
@@ -163,10 +128,7 @@ def convert_item(
     # What the paragraphs are marked with, and the codes of the languages:
     # the same for every preset of the engine.
     engine = engine_named(info.get('engine_name'))
-    element_handler = get_element_handler(
-        engine.placeholder, engine.separator, direction)
-    element_handler.set_translation_lang(
-        engine.get_iso639_target_code(target_lang))
+    element_handler = book_handler(engine, target_lang, direction)
 
     cache.set_info('title', ebook_title)
     cache.set_info('plugin_version', NovelTranslatorPlugin.__version__)

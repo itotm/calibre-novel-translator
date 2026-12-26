@@ -11,7 +11,7 @@ down to a single paragraph, which cannot be miscounted.
 """
 import re
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from .context import ANYONE
 from .text import model_text

@@ -3,7 +3,7 @@ import json
 import time
 from html import escape
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from .context import INFO_NOVEL_REPORT, INFO_NOVEL_USAGE
 from .errors import describe_error

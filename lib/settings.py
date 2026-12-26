@@ -20,7 +20,7 @@ default is the class attribute of the same name.
 """
 import json
 
-from calibre.utils.localization import _  # type: ignore
+from .host import _
 
 
 load_translations()  # type: ignore

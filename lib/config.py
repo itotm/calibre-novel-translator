@@ -1,6 +1,6 @@
 from typing import Any
 
-from calibre.utils.config import JSONConfig  # type: ignore
+from .host import JSONConfig
 
 from .settings import GENERAL_SETTINGS, defaults_of
 from .upgrade import upgrade_file

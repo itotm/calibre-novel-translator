@@ -25,7 +25,7 @@ import uuid
 from glob import glob
 from datetime import datetime
 
-from calibre.utils.localization import _  # type: ignore
+from .host import _
 
 from .cache import TranslationCache, get_cache
 from .presets import Preset, engine_named

@@ -9,8 +9,7 @@ import tempfile
 from datetime import datetime
 from glob import glob
 
-from calibre.constants import cache_dir  # type: ignore
-from calibre.utils.localization import _  # type: ignore
+from .host import _, cache_dir
 
 from .utils import size_by_unit
 from .config import get_config

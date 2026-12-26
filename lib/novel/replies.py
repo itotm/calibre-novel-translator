@@ -4,7 +4,7 @@ paragraph, and whether it can be one.
 import json
 import re
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from .dialogue import DIALOGUE_DASHES, DIALOGUE_MARKS
 

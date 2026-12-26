@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from calibre.utils.localization import _  # type: ignore
+from ..lib.host import _
 
 from ..lib.settings import Setting, merged
 

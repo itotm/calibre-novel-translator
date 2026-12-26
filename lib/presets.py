@@ -22,7 +22,7 @@ import copy
 import uuid
 from urllib.parse import urlsplit
 
-from calibre.utils.localization import _  # type: ignore
+from .host import _
 
 from ..engines import builtin_engines, OpenRouterTranslate
 from ..engines.openai import OPENAI_PROVIDERS, ChatgptTranslate

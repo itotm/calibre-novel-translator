@@ -5,7 +5,7 @@ from typing import Any
 
 from lxml import etree  # type: ignore
 
-from calibre import prepare_string_for_xml as xml_escape  # type: ignore
+from .host import prepare_string_for_xml as xml_escape
 
 from .utils import (
     log, ns, uid, trim, sorted_mixed_keys, css_to_xpath,

@@ -1,7 +1,7 @@
 import json
 from http.client import IncompleteRead
 
-from calibre.utils.localization import _  # type: ignore
+from ..lib.host import _
 
 from ..lib.settings import Setting, merged
 from ..lib.utils import request

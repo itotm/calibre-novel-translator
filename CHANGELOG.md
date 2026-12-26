@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.1
+
+* The translation runs without calibre too, for a program or a server that
+  translates books with the same code: `lib/host.py` stands in for what
+  the pipeline takes from calibre, `lib/book.py` prepares a book and
+  translates it from beginning to end. Nothing changes in the plugin.
+
 ## v1.5.0
 
 * Two models in one preset: *Model that reads the chapters* names the one

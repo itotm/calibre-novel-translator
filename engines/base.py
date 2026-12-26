@@ -3,7 +3,7 @@ from typing import Any
 
 from mechanize import HTTPError
 
-from calibre.utils.localization import _, lang_as_iso639_1  # type: ignore
+from ..lib.host import _, lang_as_iso639_1
 
 from ..lib.settings import Setting
 from ..lib.utils import log, traceback_error, request, socks_proxy

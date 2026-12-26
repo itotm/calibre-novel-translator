@@ -10,7 +10,7 @@ second model may be better and too slow for a whole book.
 import json
 from contextlib import contextmanager
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from ..exception import TranslationCanceled, TranslationFailed
 

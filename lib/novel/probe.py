@@ -3,7 +3,7 @@ the provider behind it do before a whole book is sent.
 """
 import time
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from ..cache import Paragraph
 

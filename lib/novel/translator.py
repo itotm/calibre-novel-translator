@@ -2,7 +2,7 @@
 import threading
 import time
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from ..utils import dummy, sep
 from ..exception import TranslationCanceled, TranslationFailed

@@ -12,7 +12,7 @@ model to be discreet is not enough, so what a chapter reveals is kept in the
 record of that chapter, and is handed over only when that chapter is the one
 being translated. All that travels backwards is a form of address, one word.
 """
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from ..exception import TranslationCanceled, TranslationFailed
 

@@ -73,6 +73,14 @@ and remove the previous zip from the parent directory.
 - OpenRouter is the primary engine: the default, listed first, the one new
   features are designed against. Other OpenAI-compatible providers are
   entries of `OPENAI_PROVIDERS`, not engine classes.
+- `lib/novel/`, `engines/` and the rest of `lib/` run without calibre too:
+  what they take from it comes from `lib/host.py`, which has a plain
+  Python version of each. `lib/book.py` prepares a book and translates it
+  from beginning to end, for the window, the conversion and a program
+  outside calibre alike: what all three need goes there. Only
+  `lib/conversion.py` and the windows import calibre. A program that uses
+  the translation puts the working tree on `sys.path` as a package named
+  `novel_translator`.
 - The pipeline is the package `lib/novel/`. `NovelTranslator` is one object
   made of several classes, a module each (its `__init__.py` says which does
   what); a new step goes in the module of its kind, not in `translator.py`.

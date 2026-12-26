@@ -13,12 +13,10 @@ from contextlib import contextmanager
 from mechanize import Browser, Request, HTTPError  # type: ignore
 from mechanize._response import response_seek_wrapper as Response  # type: ignore
 
-from calibre import get_proxies  # type: ignore
-from calibre.utils.logging import Log  # type: ignore
-
 from ..vendor import socks
 from ..vendor.cssselect import GenericTranslator, SelectorError
 from .exception import HTTPRequestError
+from .host import get_proxies, Log
 
 
 ns = {'x': 'http://www.w3.org/1999/xhtml'}

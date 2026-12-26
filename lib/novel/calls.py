@@ -3,7 +3,7 @@ import time
 from contextlib import contextmanager
 from types import GeneratorType
 
-from calibre.utils.localization import _  # type: ignore
+from ..host import _
 
 from ..exception import TranslationCanceled, TranslationFailed
 

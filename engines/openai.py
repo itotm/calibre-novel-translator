@@ -4,7 +4,7 @@ from typing import Any
 from urllib.parse import urlsplit
 from http.client import IncompleteRead
 
-from calibre.utils.localization import _  # type: ignore
+from ..lib.host import _
 
 from .. import NovelTranslatorPlugin
 from ..lib.settings import Setting, merged
