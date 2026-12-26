@@ -1,0 +1,15 @@
+[Unit]
+Description=Novel Translator: books asked for in Open WebUI
+After=network-online.target
+
+[Service]
+# A file of yours, mode 600: NOVEL_TRANSLATOR_API_KEY=... and, if you want, NOVEL_TRANSLATOR_NOTIFY_URL=https://ntfy.sh/...
+EnvironmentFile=-%h/.config/novel-translator.env
+ExecStart=%h/calibre-novel-translator/server/.venv/bin/python -B %h/calibre-novel-translator/server/service.py
+Restart=always
+RestartSec=10
+Nice=10
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

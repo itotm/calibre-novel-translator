@@ -88,6 +88,10 @@ and remove the previous zip from the parent directory.
   module that holds the function.
 - Text sent to the model is wrapped in `model_text()`, user-facing text in
   `_()`.
+- `server/` is the service without calibre and the tool of Open WebUI. It
+  is not in the plugin's archive and nothing in the plugin imports it. It
+  knows no model and no machine: they are in its `config.json`, which is
+  not committed.
 
 ## Tests
 

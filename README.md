@@ -149,7 +149,7 @@ It writes `../novel-translator_v<version>.zip`, checks that the archive is
 installable and prints the command that installs it:
 
 ```sh
-calibre-customize -a ../novel-translator_v1.5.1.zip
+calibre-customize -a ../novel-translator_v1.6.0.zip
 ```
 
 In the GUI the equivalent is *Preferences → Plugins → Load plugin from
@@ -211,6 +211,15 @@ cache with its model and lets you open, compare, move, inspect or delete
 them. The cache
 lives under calibre's own cache directory and survives calibre being
 closed, so a book can be finished across several sessions.
+
+---
+
+## Without calibre: from an Open WebUI chat
+
+[`server/`](server/README.md) has a service that translates EPUBs with the
+same code on a machine without calibre, and a tool for Open WebUI: attach
+a book to a chat, write "translate this book" and get the translated EPUB
+some hours later. It is not in the plugin's archive.
 
 ---
 

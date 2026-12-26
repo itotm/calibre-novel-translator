@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.6.0
+
+* Books from a chat: `server/` has a service that translates EPUBs
+  without calibre, one at a time, and a tool for Open WebUI that hands it
+  the book, says how far it is and gives back the translated EPUB. It is
+  configured with the settings of the plugin and is not in the plugin's
+  archive. Nothing changes in the plugin.
+
 ## v1.5.1
 
 * The translation runs without calibre too, for a program or a server that

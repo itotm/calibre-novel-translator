@@ -1,0 +1,3 @@
+epublib==0.1.7
+lxml>=5
+mechanize>=0.4.10

@@ -3,3 +3,5 @@
 __pycache__/
 *.pyc
 tags
+server/config.json
+server/.venv/

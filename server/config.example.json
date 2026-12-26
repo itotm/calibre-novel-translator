@@ -1,0 +1,30 @@
+{
+ "queue": "~/open-webui/data/books",
+ "data": "~/.local/share/novel-translator",
+ "endpoint": "http://localhost:8080/v1/chat/completions",
+ "api_key_env": "NOVEL_TRANSLATOR_API_KEY",
+ "notify_url_env": "NOVEL_TRANSLATOR_NOTIFY_URL",
+ "default_language": "Italian",
+ "default_quality": "recommended",
+ "settings": {"novel_on_missing_paragraphs": "continue"},
+ "qualities": {
+  "fast": {
+   "engine": {"model": "index-translate-35b-a3b", "temperature": 0},
+   "settings": {"novel_chunk_tokens": 8000, "novel_max_paragraphs_per_chunk": 20, "novel_summary_input_max_chars": 75000},
+   "hours_fixed": 0.05,
+   "hours_per_1000_words": {"reading": 0, "translating": 0.0408}
+  },
+  "recommended": {
+   "engine": {"model": "hy-mt3-30b", "temperature": 0.7},
+   "settings": {"novel_request_format": "hy_mt", "novel_chunk_tokens": 3340, "novel_max_paragraphs_per_chunk": 15, "novel_overlap_paragraphs": 3, "novel_reply_max_tokens": 4096, "novel_context_model": "gemma-4-26b-a4b", "novel_context_effort": "medium", "novel_read_first": true, "novel_find_speakers": true, "novel_context_tokens": 1500, "novel_summary_input_max_chars": 75000},
+   "hours_fixed": 0.15,
+   "hours_per_1000_words": {"reading": 0.0087, "translating": 0.0772}
+  },
+  "accurate": {
+   "engine": {"model": "hy-mt3-30b", "temperature": 0.7},
+   "settings": {"novel_request_format": "hy_mt", "novel_chunk_tokens": 3340, "novel_max_paragraphs_per_chunk": 15, "novel_overlap_paragraphs": 3, "novel_reply_max_tokens": 4096, "novel_context_model": "gemma-4-26b-a4b", "novel_context_effort": "medium", "novel_read_first": true, "novel_find_speakers": true, "novel_context_tokens": 1500, "novel_summary_input_max_chars": 75000, "novel_judge_model": "qwen3.6-35b-a3b", "novel_second_model": "index-translate-35b-a3b", "novel_second_format": "numbered", "novel_second_temperature": 0, "novel_second_share": 25, "novel_second_pick": "reader"},
+   "hours_fixed": 0.3,
+   "hours_per_1000_words": {"reading": 0.0087, "translating": 0.1012}
+  }
+ }
+}

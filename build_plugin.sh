@@ -56,7 +56,7 @@ EXCLUDES=(
     -x '*.pyc'
     -x '*/__pycache__/*' -x './__pycache__/*'
     -x './.git/*' -x './.github/*'
-    -x './tests/*' -x './page/*'
+    -x './tests/*' -x './page/*' -x './server/*'
     -x "./$SCRIPT_NAME"
 )
 
